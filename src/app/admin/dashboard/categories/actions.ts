@@ -25,7 +25,7 @@ async function getAdminClient() {
   } = await supabase.auth.getUser();
 
   if (error || !user) {
-    throw new Error("Unauthorized: Please login.");
+    throw new Error("unauthorized");
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -35,7 +35,7 @@ async function getAdminClient() {
     .maybeSingle();
 
   if (profileError || profile?.role !== "admin") {
-    throw new Error("Forbidden: Admin access required.");
+    throw new Error("forbidden");
   }
 
   return supabase;
@@ -49,7 +49,7 @@ function validateCategory(formData: FormData) {
   });
 
   if (!parsed.success) {
-    throw new Error("Veuillez vérifier les informations de la catégorie.");
+    throw new Error("validation");
   }
 
   const slug = parsed.data.slug
@@ -60,7 +60,7 @@ function validateCategory(formData: FormData) {
     .replace(/^-|-$/g, "");
 
   if (!slug) {
-    throw new Error("L’identifiant URL de la catégorie est invalide.");
+    throw new Error("slug_invalid");
   }
 
   return {
@@ -83,7 +83,7 @@ async function uploadCategoryImage(
     maxCategoryImageBytes,
   );
   if (!image) {
-    throw new Error("L’image doit être un fichier JPG, PNG ou WEBP valide de moins de 5 Mo.");
+    throw new Error("image_invalid");
   }
 
   const path = `${randomUUID()}.${image.extension}`;
@@ -93,7 +93,7 @@ async function uploadCategoryImage(
 
   if (error) {
     console.error("Category image upload failed:", error.name);
-    throw new Error("Impossible de téléverser l’image de la catégorie.");
+    throw new Error("upload_failed");
   }
 
   return {
@@ -182,7 +182,7 @@ export async function createCategory(formData: FormData) {
   if (error) {
     if (uploadedImage) await removeCategoryImage(supabase, uploadedImage.url);
     console.error("Category creation failed:", error.code);
-    throw new Error("Impossible de créer la catégorie.");
+    throw new Error("create_failed");
   }
 
   revalidatePath("/admin/dashboard/categories");
@@ -197,7 +197,7 @@ export async function updateCategory(
 ) {
   const supabase = await getAdminClient();
   if (!z.string().uuid().safeParse(id).success) {
-    throw new Error("Identifiant de catégorie invalide.");
+    throw new Error("id_invalid");
   }
 
   const values = validateCategory(formData);
@@ -209,7 +209,7 @@ export async function updateCategory(
 
   if (readError || !current) {
     console.error("Category lookup failed:", readError?.code);
-    throw new Error("Catégorie introuvable.");
+    throw new Error("not_found");
   }
 
   const uploadedImage = await uploadCategoryImage(supabase, formData);
@@ -225,7 +225,7 @@ export async function updateCategory(
   if (error) {
     if (uploadedImage) await removeCategoryImage(supabase, uploadedImage.url);
     console.error("Category update failed:", error.code);
-    throw new Error("Impossible de modifier la catégorie.");
+    throw new Error("update_failed");
   }
 
   if (uploadedImage && current.image_url) {
@@ -241,7 +241,7 @@ export async function updateCategory(
 export async function deleteCategory(id: string) {
   const supabase = await getAdminClient();
   if (!z.string().uuid().safeParse(id).success) {
-    throw new Error("Identifiant de catégorie invalide.");
+    throw new Error("id_invalid");
   }
 
   const { data: deleted, error } = await supabase
@@ -253,7 +253,7 @@ export async function deleteCategory(id: string) {
 
   if (error || !deleted) {
     console.error("Category deletion failed:", error?.code);
-    throw new Error("Impossible de supprimer la catégorie.");
+    throw new Error("delete_failed");
   }
 
   await removeIfUnreferenced(supabase, deleted.image_url);
@@ -270,7 +270,7 @@ export async function toggleCategoryStatus(
 ) {
   const supabase = await getAdminClient();
   if (!z.string().uuid().safeParse(id).success || typeof is_active !== "boolean") {
-    throw new Error("Données de catégorie invalides.");
+    throw new Error("validation");
   }
 
   const { error } = await supabase
@@ -280,7 +280,7 @@ export async function toggleCategoryStatus(
 
   if (error) {
     console.error("Category status update failed:", error.code);
-    throw new Error("Impossible de modifier le statut de la catégorie.");
+    throw new Error("status_failed");
   }
 
   revalidatePath("/admin/dashboard/categories");

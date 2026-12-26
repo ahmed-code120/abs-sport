@@ -3,7 +3,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { adminDashboardStatisticsSchema } from "@/lib/admin-dashboard-statistics";
+import {
+  AdminDashboardStatisticsError,
+  getAdminDashboardStatistics,
+} from "@/lib/admin-dashboard-statistics";
 import {
   orderFiltersSchema,
   orderPaginationSchema,
@@ -222,34 +225,29 @@ export async function getOrderById(
 
 export async function getOrdersStatistics(): Promise<OrdersStatistics> {
   const { supabase } = await getAdminClient();
-
-  const { data, error } = await supabase.rpc(
-    "get_admin_dashboard_statistics",
+  const statistics = await getAdminDashboardStatistics(supabase).catch(
+    (error: unknown) => {
+      console.error(
+        "Order statistics failed:",
+        error instanceof AdminDashboardStatisticsError
+          ? error.code
+          : "unexpected_error",
+      );
+      throw new Error("Impossible de charger les statistiques des commandes.");
+    },
   );
 
-  if (error) {
-    console.error("Order statistics RPC failed:", error.code);
-    throw new Error("Impossible de charger les statistiques des commandes.");
-  }
-
-  const row = Array.isArray(data) ? data[0] : data;
-  const parsed = adminDashboardStatisticsSchema.safeParse(row);
-  if (!parsed.success) {
-    console.error("Order statistics RPC returned an invalid response.");
-    throw new Error("Impossible de charger les statistiques des commandes.");
-  }
-
   return {
-    total_orders: parsed.data.total_orders,
-    pending_orders: parsed.data.pending_orders,
-    confirmed_orders: parsed.data.confirmed_orders,
-    processing_orders: parsed.data.processing_orders,
-    shipped_orders: parsed.data.shipped_orders,
-    delivered_orders: parsed.data.delivered_orders,
-    cancelled_orders: parsed.data.cancelled_orders,
-    total_revenue: parsed.data.total_revenue,
-    pending_revenue: parsed.data.pending_revenue,
-    average_order_value: parsed.data.average_order_value,
+    total_orders: statistics.total_orders,
+    pending_orders: statistics.pending_orders,
+    confirmed_orders: statistics.confirmed_orders,
+    processing_orders: statistics.processing_orders,
+    shipped_orders: statistics.shipped_orders,
+    delivered_orders: statistics.delivered_orders,
+    cancelled_orders: statistics.cancelled_orders,
+    total_revenue: statistics.total_revenue,
+    pending_revenue: statistics.pending_revenue,
+    average_order_value: statistics.average_order_value,
   };
 }
 

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Edit2, Package, Plus, Search, Trash2, UploadCloud, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   createProduct,
   deleteProduct,
@@ -29,16 +30,6 @@ type Category = { id: string; name_ar: string; name_fr: string };
 const input =
   "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-orange-500";
 
-const errorMessages: Record<string, string> = {
-  invalid: "Vérifiez les champs obligatoires du produit.",
-  duplicate_sku: "Cette référence existe déjà.",
-  save_failed: "Le produit n’a pas pu être enregistré.",
-  delete_failed: "Le produit n’a pas pu être supprimé.",
-  delete_related: "La suppression a échoué à cause d’une référence liée.",
-  image_invalid: "L’image doit être au format JPG, PNG, WEBP ou AVIF et faire moins de 5 Mo.",
-  upload_failed: "Échec de l’envoi de l’image. Vérifiez le stockage Supabase.",
-};
-
 export default function ProductsManager({
   products,
   categories,
@@ -54,9 +45,23 @@ export default function ProductsManager({
   notice: string | null;
   query: string;
 }) {
+  const locale = useLocale();
+  const t = useTranslations("admin.products");
+  const common = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [imageName, setImageName] = useState("");
+  const errorMessages: Record<string, string> = {
+    invalid: t("invalid"),
+    duplicate_sku: t("duplicateSku"),
+    save_failed: t("saveFailed"),
+    delete_failed: t("deleteFailed"),
+    delete_related: t("deleteRelated"),
+    image_invalid: t("imageInvalid"),
+    upload_failed: t("uploadFailed"),
+  };
+  const productName = (product: Product) =>
+    locale === "ar" ? product.name_ar || product.name_fr : product.name_fr;
 
   function closeForm() {
     setOpen(false);
@@ -69,7 +74,7 @@ export default function ProductsManager({
       <form
         action={deleteProduct}
         onSubmit={(event) => {
-          if (!window.confirm(`Supprimer définitivement « ${product.name_fr} » ?`)) {
+          if (!window.confirm(t("confirmDelete", { product: productName(product) }))) {
             event.preventDefault();
           }
         }}
@@ -78,8 +83,8 @@ export default function ProductsManager({
         <button
           type="submit"
           className="rounded-lg border border-[var(--border)] p-2 text-red-500 transition hover:bg-red-500/10"
-          aria-label={`Supprimer ${product.name_fr}`}
-          title="Supprimer"
+          aria-label={`${t("delete")} ${productName(product)}`}
+          title={t("delete")}
         >
           <Trash2 size={16} />
         </button>
@@ -96,8 +101,8 @@ export default function ProductsManager({
           setOpen(true);
         }}
         className="rounded-lg border border-[var(--border)] p-2 transition hover:text-orange-500"
-        aria-label={`Modifier ${product.name_fr}`}
-        title="Modifier"
+        aria-label={`${t("modify")} ${productName(product)}`}
+        title={t("modify")}
       >
         <Edit2 size={16} />
       </button>
@@ -109,11 +114,11 @@ export default function ProductsManager({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="admin-muted text-xs font-bold uppercase tracking-[.2em]">
-            Catalogue / Gestion
+            {t("catalog")}
           </p>
-          <h1 className="mt-2 text-3xl font-black">Produits</h1>
+          <h1 className="mt-2 text-3xl font-black">{t("title")}</h1>
           <p className="admin-muted mt-2 text-sm">
-            Gérez les produits, les prix et les disponibilités.
+            {t("description")}
           </p>
         </div>
         <button
@@ -125,7 +130,7 @@ export default function ProductsManager({
           className="flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-600"
         >
           <Plus size={18} />
-          Ajouter un produit
+          {t("add")}
         </button>
       </header>
 
@@ -135,10 +140,10 @@ export default function ProductsManager({
           className="rounded-xl border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-600"
         >
           {success === "created"
-            ? "Produit ajouté."
+            ? t("created")
             : success === "updated"
-              ? "Produit modifié."
-              : "Produit supprimé de la base de données."}
+              ? t("updated")
+              : t("deleted")}
         </p>
       )}
       {notice && (
@@ -146,7 +151,7 @@ export default function ProductsManager({
           role="alert"
           className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-500"
         >
-          {errorMessages[notice] || "Une erreur est survenue."}
+          {errorMessages[notice] || t("unknownError")}
         </p>
       )}
       {error && (
@@ -154,47 +159,50 @@ export default function ProductsManager({
           role="alert"
           className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500"
         >
-          Chargement des produits impossible : {error}
+          {t("loadError")}
         </p>
       )}
 
       <form className="flex w-full max-w-xl gap-2" method="GET">
         <div className="relative min-w-0 flex-1">
           <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             size={17}
           />
           <input
             name="q"
             defaultValue={query}
-            placeholder="Rechercher par nom ou référence"
-            className={`${input} pl-10`}
+            aria-label={t("searchPlaceholder")}
+            placeholder={t("searchPlaceholder")}
+            className={`${input} ps-10`}
           />
         </div>
         <button className="shrink-0 rounded-xl border border-[var(--border)] px-4 text-sm font-bold sm:px-5">
-          Rechercher
+          {common("search")}
         </button>
       </form>
 
       <section className="admin-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-[var(--border)] p-5">
           <div>
-            <h2 className="font-black">Catalogue des produits</h2>
+            <h2 className="font-black">{t("catalogTitle")}</h2>
             <p className="admin-muted mt-1 text-xs">
-              {products.length} produit{products.length === 1 ? "" : "s"}
+              {t("count", { count: products.length })}
             </p>
           </div>
           <Package className="text-orange-500" />
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-start text-sm">
             <thead className="admin-table-header text-xs uppercase">
               <tr>
-                {["Produit", "Référence", "Prix", "Stock", "Statut", "Actions"].map(
+                {                ["product", "reference", "price", "stock", "status", "actions"].map(
                   (heading) => (
                     <th key={heading} className="p-4">
-                      {heading}
+                      {heading === "status" || heading === "actions"
+                        ? common(heading)
+                        : t(heading)}
                     </th>
                   ),
                 )}
@@ -221,7 +229,7 @@ export default function ProductsManager({
                         <div className="h-12 w-12 rounded-lg bg-[var(--surface-hover)]" />
                       )}
                       <div>
-                        <p className="font-bold">{product.name_fr}</p>
+                        <p className="font-bold">                        {locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}</p>
                         <p className="admin-muted text-xs" dir="rtl">
                           {product.name_ar}
                         </p>
@@ -251,7 +259,7 @@ export default function ProductsManager({
                           : "bg-zinc-500/10 text-zinc-500"
                       }`}
                     >
-                      {product.is_active ? "En ligne" : "Masqué"}
+                      {product.is_active ? t("online") : t("hidden")}
                     </span>
                   </td>
                   <td className="p-4">
@@ -286,12 +294,14 @@ export default function ProductsManager({
                   <div className="h-14 w-14 shrink-0 rounded-lg bg-[var(--surface-hover)]" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-bold">{product.name_fr}</h3>
+                  <h3 className="truncate font-bold">
+                    {locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
+                  </h3>
                   <p className="admin-muted truncate text-xs">{product.sku}</p>
                   <p className="mt-1 text-sm font-bold">
                     {Number(product.price).toFixed(3)} TND
-                    <span className="admin-muted ml-2 font-normal">
-                      · Stock : {product.stock}
+                    <span className="admin-muted ms-2 font-normal">
+                      · {t("stockUnits", { count: product.stock })}
                     </span>
                   </p>
                 </div>
@@ -302,7 +312,7 @@ export default function ProductsManager({
                       : "bg-zinc-500/10 text-zinc-500"
                   }`}
                 >
-                  {product.is_active ? "En ligne" : "Masqué"}
+                  {product.is_active ? t("online") : t("hidden")}
                 </span>
               </div>
               <div className="mt-3 flex justify-end gap-2 border-t border-[var(--border)] pt-3">
@@ -315,7 +325,7 @@ export default function ProductsManager({
 
         {!products.length && (
           <p className="admin-muted p-10 text-center sm:p-12">
-            Aucun produit trouvé.
+            {t("empty")}
           </p>
         )}
       </section>
@@ -331,16 +341,16 @@ export default function ProductsManager({
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-black">
-                  {editing ? "Modifier le produit" : "Ajouter un produit"}
+                  {editing ? t("edit") : t("add")}
                 </h2>
                 <p className="admin-muted mt-1 text-xs">
-                  Renseignez les informations du produit.
+                  {t("formHint")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeForm}
-                aria-label="Fermer"
+                aria-label={common("close")}
                 className="rounded-lg p-2 hover:bg-[var(--surface-hover)]"
               >
                 <X />
@@ -353,7 +363,7 @@ export default function ProductsManager({
             >
               <input type="hidden" name="id" value={editing?.id || ""} />
               <label className="text-sm font-semibold">
-                Nom du produit (français)
+                {t("nameFr")}
                 <input
                   name="name_fr"
                   required
@@ -363,7 +373,7 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Nom du produit (arabe)
+                {t("nameAr")}
                 <input
                   name="name_ar"
                   required
@@ -374,7 +384,7 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Référence (SKU)
+                {t("reference")}
                 <input
                   name="sku"
                   required
@@ -383,22 +393,22 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Catégorie
+                {t("category")}
                 <select
                   name="category_id"
                   defaultValue={editing?.category_id || ""}
                   className={`${input} mt-2`}
                 >
-                  <option value="">Sans catégorie</option>
+                  <option value="">{t("noCategory")}</option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.name_fr}
+                      {locale === "ar" ? category.name_ar || category.name_fr : category.name_fr}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="text-sm font-semibold">
-                Prix (TND)
+                {t("price")} (TND)
                 <input
                   name="price"
                   type="number"
@@ -410,7 +420,7 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Quantité en stock
+                {t("stockQuantity")}
                 <input
                   name="stock"
                   type="number"
@@ -422,7 +432,7 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Seuil de stock faible
+                {t("lowStock")}
                 <input
                   name="low_stock_threshold"
                   type="number"
@@ -434,14 +444,14 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold">
-                Image du produit{" "}
+                {t("image")}{" "}
                 <span className="admin-muted font-normal">
-                  (JPG, PNG, WEBP, AVIF · 5 Mo max.)
+                  ({t("imageFormats")})
                 </span>
                 <span className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--border)] p-3">
                   <UploadCloud className="shrink-0 text-orange-500" />
                   <span className="min-w-0 truncate text-xs text-[var(--text-muted)]">
-                    {imageName || "Choisir une image"}
+                    {imageName || t("chooseImage")}
                   </span>
                   <input
                     type="file"
@@ -455,7 +465,7 @@ export default function ProductsManager({
                 </span>
               </label>
               <label className="text-sm font-semibold md:col-span-2">
-                Description (français)
+                {t("descriptionFr")}
                 <textarea
                   name="description_fr"
                   rows={3}
@@ -464,7 +474,7 @@ export default function ProductsManager({
                 />
               </label>
               <label className="text-sm font-semibold md:col-span-2">
-                Description (arabe)
+                {t("descriptionAr")}
                 <textarea
                   name="description_ar"
                   rows={3}
@@ -480,7 +490,7 @@ export default function ProductsManager({
                   defaultChecked={editing ? editing.is_active : true}
                   className="accent-orange-500"
                 />
-                Afficher dans la boutique
+                {t("showInStore")}
               </label>
               <div className="flex justify-end gap-3 pt-2 md:col-span-2">
                 <button
@@ -488,10 +498,10 @@ export default function ProductsManager({
                   onClick={closeForm}
                   className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-bold"
                 >
-                  Annuler
+                  {common("cancel")}
                 </button>
                 <button className="rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-white">
-                  {editing ? "Enregistrer" : "Créer le produit"}
+                  {editing ? common("save") : t("create")}
                 </button>
               </div>
             </form>

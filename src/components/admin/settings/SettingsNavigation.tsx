@@ -11,18 +11,18 @@ import {
   Wallet,
 } from "lucide-react";
 import type { SettingsSectionKey } from "@/types/settings";
+import { useTranslations } from "next-intl";
 
 const navigation: {
   id: SettingsSectionKey;
-  label: string;
   icon: typeof Store;
 }[] = [
-  { id: "store", label: "Boutique", icon: Store },
-  { id: "localization", label: "Langue", icon: Languages },
-  { id: "delivery", label: "Livraison", icon: Truck },
-  { id: "payment", label: "Paiement", icon: Wallet },
-  { id: "orders", label: "Commandes", icon: ShoppingBag },
-  { id: "account", label: "Compte", icon: UserRound },
+  { id: "store", icon: Store },
+  { id: "localization", icon: Languages },
+  { id: "delivery", icon: Truck },
+  { id: "payment", icon: Wallet },
+  { id: "orders", icon: ShoppingBag },
+  { id: "account", icon: UserRound },
 ];
 
 export default function SettingsNavigation({
@@ -31,10 +31,11 @@ export default function SettingsNavigation({
   activeSection: SettingsSectionKey;
 }) {
   const pathname = usePathname();
+  const t = useTranslations("admin.settings");
 
   return (
     <nav
-      aria-label="Sections des paramètres"
+      aria-label={t("sections")}
       className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 sm:grid-cols-3 xl:grid-cols-6"
     >
       {navigation.map((item) => {
@@ -54,7 +55,7 @@ export default function SettingsNavigation({
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span>{item.label}</span>
+            <span>{t(item.id)}</span>
           </Link>
         );
       })}

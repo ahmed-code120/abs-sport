@@ -34,6 +34,7 @@ export interface Order {
 
   customer_name: string;
   customer_phone: string;
+  customer_governorate?: string | null;
   customer_city: string;
   customer_address: string;
 

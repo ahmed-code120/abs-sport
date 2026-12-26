@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Dumbbell, ShieldCheck, Truck, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import StoreHeader from "@/components/store/StoreHeader";
 import ProductCard from "@/components/store/ProductCard";
 import StoreFooter from "@/components/store/StoreFooter";
@@ -9,9 +10,12 @@ export const revalidate = 60;
 
 type StorefrontSettings = {
   store_description_fr: string | null;
+  store_description_ar: string | null;
 };
 
 export default async function Home() {
+  const locale = await getLocale();
+  const t = await getTranslations("store.home");
   const supabase = await createClient();
   const [{ data: products }, { data: categories }, { data: settingsResult }] =
     await Promise.all([
@@ -41,33 +45,33 @@ export default async function Home() {
             <div>
               <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-400/30 bg-orange-400/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em] text-orange-300">
                 <Zap size={14} />
-                Le sport, avec intention
+                {t("eyebrow")}
               </p>
               <h1 className="max-w-xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl md:text-7xl">
-                DÉPASSEZ-VOUS. <span className="text-orange-500">CHAQUE JOUR.</span>
+                {t("headline")}
               </h1>
               <p className="mt-6 max-w-lg text-base leading-7 text-zinc-300">
-                {settings?.store_description_fr ||
-                  "Des essentiels de sport sélectionnés pour accompagner chacun de vos mouvements."}
+                {(locale === "ar" ? settings?.store_description_ar : settings?.store_description_fr) ||
+                  t("description")}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/products"
                   className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-orange-500 px-6 py-4 text-sm font-black text-white transition hover:bg-orange-400"
                 >
-                  Découvrir la collection <ArrowRight size={17} />
+                  {t("discover")} <ArrowRight data-directional="true" size={17} />
                 </Link>
                 <Link
                   href="/track"
                   className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 py-4 text-sm font-bold transition hover:bg-white/10"
                 >
-                  Suivre ma commande
+                  {t("track")}
                 </Link>
               </div>
               <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[10px] font-semibold tracking-[.14em] text-zinc-400 sm:mt-12 sm:gap-8 sm:text-xs">
-                <span>01 / PERFORMANCE</span>
-                <span>02 / QUALITÉ</span>
-                <span>03 / ENGAGEMENT</span>
+                <span>01 / {t("performance")}</span>
+                <span>02 / {t("quality")}</span>
+                <span>03 / {t("commitment")}</span>
               </div>
             </div>
             <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-slate-700 to-[#080c11] md:aspect-[4/5]">
@@ -77,12 +81,12 @@ export default async function Home() {
                   strokeWidth={1}
                 />
               </div>
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/10 bg-black/50 p-4 backdrop-blur sm:bottom-5 sm:left-5 sm:right-5 sm:p-5">
+              <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/10 bg-black/50 p-4 backdrop-blur sm:inset-x-5 sm:bottom-5 sm:p-5">
                 <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-400">
                   ABS SPORT
                 </p>
                 <p className="mt-2 text-xl font-black sm:text-2xl">
-                  BOUGEZ AVEC ENVIE.
+                  {t("tagline")}
                 </p>
               </div>
             </div>
@@ -93,17 +97,17 @@ export default async function Home() {
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-600">
-                À découvrir
+                {t("explore")}
               </p>
               <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-                Nos catégories
+                {t("categories")}
               </h2>
             </div>
             <Link
               href="/products"
               className="shrink-0 text-xs font-bold text-orange-600 sm:text-sm"
             >
-              Tous les produits <span aria-hidden="true">→</span>
+              {t("allProducts")} <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
@@ -114,9 +118,9 @@ export default async function Home() {
                 className="group flex min-h-28 items-end justify-between rounded-2xl border border-zinc-200 bg-white p-4 transition hover:-translate-y-1 hover:border-orange-300 hover:shadow-lg sm:min-h-32 sm:p-5"
               >
                 <span className="text-base font-black sm:text-lg">
-                  {category.name_fr}
+                  {locale === "ar" ? category.name_ar || category.name_fr : category.name_fr}
                 </span>
-                <ArrowRight className="shrink-0 text-orange-500 transition group-hover:translate-x-1" />
+                <ArrowRight data-directional="true" className="shrink-0 text-orange-500 transition group-hover:translate-x-1" />
               </Link>
             ))}
           </div>
@@ -126,17 +130,17 @@ export default async function Home() {
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-600">
-                Notre sélection
+                {t("selection")}
               </p>
               <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-                Produits à découvrir
+                {t("featured")}
               </h2>
             </div>
             <Link
               href="/products"
               className="shrink-0 text-xs font-bold text-orange-600 sm:text-sm"
             >
-              Voir la boutique <span aria-hidden="true">→</span>
+              {t("viewShop")} <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
@@ -146,7 +150,7 @@ export default async function Home() {
           </div>
           {!products?.length && (
             <p className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 sm:p-12">
-              De nouveaux produits arrivent bientôt.
+              {t("comingSoon")}
             </p>
           )}
         </section>
@@ -156,18 +160,18 @@ export default async function Home() {
             {[
               {
                 icon: Truck,
-                title: "Livraison fiable",
-                description: "Votre commande livrée à l’adresse indiquée.",
+                title: t("delivery"),
+                description: t("deliveryDescription"),
               },
               {
                 icon: ShieldCheck,
-                title: "Sélection de qualité",
-                description: "Des essentiels choisis avec soin.",
+                title: t("qualitySelection"),
+                description: t("qualityDescription"),
               },
               {
                 icon: Zap,
-                title: "Prêts à bouger",
-                description: "Des équipements à la hauteur de vos objectifs.",
+                title: t("ready"),
+                description: t("readyDescription"),
               },
             ].map((item) => (
               <div key={item.title} className="flex gap-4">

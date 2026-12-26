@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Dumbbell,
   LayoutDashboard,
@@ -19,17 +20,19 @@ import {
   Warehouse,
 } from "lucide-react";
 import { logout } from "@/app/admin/login/actions";
+import LocaleSwitcher from "@/components/LocaleSwitcher";
 
 const navigation = [
-  { label: "Vue d’ensemble", href: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Produits", href: "/admin/dashboard/products", icon: Package },
-  { label: "Catégories", href: "/admin/dashboard/categories", icon: Tags },
-  { label: "Commandes", href: "/admin/dashboard/orders", icon: ShoppingCart },
-  { label: "Stock", href: "/admin/dashboard/inventory", icon: Warehouse },
-  { label: "Paramètres", href: "/admin/dashboard/settings", icon: Settings },
+  { label: "overview", href: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "products", href: "/admin/dashboard/products", icon: Package },
+  { label: "categories", href: "/admin/dashboard/categories", icon: Tags },
+  { label: "orders", href: "/admin/dashboard/orders", icon: ShoppingCart },
+  { label: "inventory", href: "/admin/dashboard/inventory", icon: Warehouse },
+  { label: "settings", href: "/admin/dashboard/settings", icon: Settings },
 ];
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("admin.nav");
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -66,11 +69,15 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     <div className="admin-layout flex min-h-screen flex-col md:flex-row">
       <aside
         className={`admin-sidebar sticky top-0 z-40 flex h-auto w-full shrink-0 border-b transition-[width] duration-300 md:h-screen md:border-b-0 md:border-r ${
-          collapsed ? "md:w-[76px]" : "md:w-[260px]"
+          collapsed ? "md:w-[88px]" : "md:w-[260px]"
         }`}
       >
         <div className="flex w-full flex-col p-3">
-          <div className="flex min-h-14 items-center justify-between gap-3 px-2">
+          <div
+            className={`flex min-h-14 items-center justify-between gap-3 px-2 ${
+              collapsed ? "md:flex-col md:justify-center md:px-0" : ""
+            }`}
+          >
             {collapsed ? (
               <Link
                 href="/admin/dashboard"
@@ -84,7 +91,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 <h1 className="text-xl font-black tracking-wide">
                   ABS <span className="text-orange-500">SPORT</span>
                 </h1>
-                <p className="admin-muted text-xs">Administration de la boutique</p>
+                <p className="admin-muted text-xs">{t("storeAdmin")}</p>
               </Link>
             )}
             {collapsed && (
@@ -96,21 +103,23 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 <Dumbbell className="h-7 w-7 text-orange-500" />
               </Link>
             )}
-            <div className="flex gap-2">
+            <div className={`flex gap-2 ${collapsed ? "md:flex-col" : ""}`}>
               <button
                 type="button"
                 onClick={toggleTheme}
-                title={`Passer au thème ${theme === "dark" ? "clair" : "sombre"}`}
-                aria-label={`Passer au thème ${theme === "dark" ? "clair" : "sombre"}`}
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-orange-500"
+                title={theme === "dark" ? t("lightTheme") : t("darkTheme")}
+                aria-label={theme === "dark" ? t("lightTheme") : t("darkTheme")}
+                className={`flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-orange-500 ${
+                  collapsed ? "md:hidden" : ""
+                }`}
               >
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
               </button>
               <button
                 type="button"
                 onClick={() => setCollapsed((value) => !value)}
-                title={collapsed ? "Développer le menu" : "Réduire le menu"}
-                aria-label={collapsed ? "Développer le menu" : "Réduire le menu"}
+                title={collapsed ? t("expandMenu") : t("collapseMenu")}
+                aria-label={collapsed ? t("expandMenu") : t("collapseMenu")}
                 className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-orange-500"
               >
                 {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
@@ -119,12 +128,12 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <nav
-            aria-label="Navigation d’administration"
+            aria-label={t("navigation")}
             className="flex flex-row gap-2 overflow-x-auto py-2 md:flex-1 md:flex-col md:space-y-2 md:overflow-y-auto"
           >
             {!collapsed && (
               <p className="admin-muted mb-1 hidden px-3 pt-2 text-[10px] font-bold uppercase tracking-[.2em] md:block">
-                Espace de travail
+                {t("workspace")}
               </p>
             )}
             {navigation.map((item) => {
@@ -134,7 +143,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? t(item.label) : undefined}
                   aria-current={selected ? "page" : undefined}
                   className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition sm:gap-3 sm:text-sm md:w-full md:px-3 md:py-3 ${
                     selected
@@ -143,37 +152,53 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                   } ${collapsed ? "md:justify-center" : ""}`}
                 >
                   <Icon size={20} />
-                  <span className={collapsed ? "md:hidden" : ""}>{item.label}</span>
+                  <span className={collapsed ? "md:hidden" : ""}>{t(item.label)}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2 border-t border-[var(--border)] pt-2 md:mt-auto md:block md:pt-4">
-            <Link
-              href="/"
-              target="_blank"
-              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] ${
-                collapsed ? "md:justify-center" : "md:mb-2"
+          <div className="mt-auto border-t border-[var(--border)] pt-2 md:pt-4">
+            <div
+              className={`flex flex-row items-center gap-2 md:flex-col ${
+                collapsed ? "md:items-center" : "md:items-stretch"
               }`}
             >
-              <Store size={16} />
-              <span className={collapsed ? "md:hidden" : ""}>Voir la boutique</span>
-            </Link>
-            <form action={logout}>
-              <button
-                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-500 ${
-                  collapsed ? "md:justify-center" : "md:w-full"
+              <LocaleSwitcher
+                compact={collapsed}
+                className={collapsed ? "md:items-center" : "md:w-full"}
+              />
+              <Link
+                href="/"
+                target="_blank"
+                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] ${
+                  collapsed
+                    ? "md:h-10 md:w-full md:justify-center md:px-0"
+                    : "md:w-full"
                 }`}
               >
-                <LogOut size={16} />
-                <span className={collapsed ? "md:hidden" : ""}>Déconnexion</span>
-              </button>
-            </form>
+                <Store size={16} />
+                <span className={collapsed ? "md:hidden" : ""}>{t("viewStore")}</span>
+              </Link>
+              <form action={logout} className={collapsed ? "md:w-full" : ""}>
+                <button
+                  aria-label={t("logout")}
+                  title={collapsed ? t("logout") : undefined}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-500 ${
+                    collapsed
+                      ? "md:h-10 md:w-full md:justify-center md:px-0"
+                      : "md:w-full"
+                  }`}
+                >
+                  <LogOut size={16} />
+                  <span className={collapsed ? "md:hidden" : ""}>{t("logout")}</span>
+                </button>
+              </form>
+            </div>
             {!collapsed && (
-              <div className="ml-auto hidden rounded-xl border border-[var(--border)] bg-[var(--surface-hover)] p-3 md:mt-3 md:block">
+              <div className="hidden rounded-xl border border-[var(--border)] bg-[var(--surface-hover)] p-3 md:mt-3 md:block">
                 <p className="text-xs font-bold">ABS SPORT</p>
-                <p className="mt-1 text-xs text-green-500">● Système opérationnel</p>
+                <p className="mt-1 text-xs text-green-500">● {t("systemOnline")}</p>
               </div>
             )}
           </div>

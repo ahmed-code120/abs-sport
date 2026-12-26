@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
   XCircle,
@@ -24,15 +25,6 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
   cancelled: [],
 };
 
-const labels: Record<OrderStatus, string> = {
-  pending: "En attente",
-  confirmed: "Confirmée",
-  processing: "En préparation",
-  shipped: "Expédiée",
-  delivered: "Livrée",
-  cancelled: "Annulée",
-};
-
 export default function OrderStatusManager({
   orderId,
   currentStatus,
@@ -41,6 +33,7 @@ export default function OrderStatusManager({
   currentStatus: OrderStatus;
 }) {
   const router = useRouter();
+  const t = useTranslations("admin.orders");
   const [isPending, startTransition] = useTransition();
 
   const [error, setError] = useState("");
@@ -57,16 +50,15 @@ export default function OrderStatusManager({
         await updateOrderStatus(orderId, nextStatus);
         router.refresh();
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "La mise à jour du statut a échoué."
-        );
+        console.error("Admin order status update failed:", err);
+        setError(t("statusUpdateFailed"));
       }
     });
   }
 
   function handleCancel() {
     if (reason.trim().length < 3) {
-      setError("Indiquez le motif de l’annulation.");
+      setError(t("cancelReasonRequired"));
       return;
     }
 
@@ -79,9 +71,8 @@ export default function OrderStatusManager({
         setReason("");
         router.refresh();
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "L’annulation a échoué."
-        );
+        console.error("Admin order cancellation failed:", err);
+        setError(t("cancelFailed"));
       }
     });
   }
@@ -94,25 +85,25 @@ export default function OrderStatusManager({
         </div>
         <div>
           <h3 className="font-bold text-white">
-           Statut de la commande
+           {t("statusManager")}
           </h3>
           <p className="mt-1 text-xs text-gray-500">
-            Gérez l’avancement de la commande.
+            {t("statusDescription")}
           </p>
         </div>
       </div>
 
       <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-xs text-gray-500">Statut actuel</p>
+        <p className="text-xs text-gray-500">{t("currentStatus")}</p>
         <p className="mt-2 text-lg font-bold text-white">
-          {labels[currentStatus]}
+          {t(currentStatus)}
         </p>
       </div>
 
       {nextStatuses.length > 0 && (
         <div className="mt-5 space-y-3">
           <p className="text-sm font-semibold text-gray-300">
-           Prochaine étape
+           {t("nextStep")}
           </p>
 
           {nextStatuses.map((nextStatus) => (
@@ -128,7 +119,7 @@ export default function OrderStatusManager({
               ) : (
                 <CheckCircle2 size={17} />
               )}
-              Passer au statut : {labels[nextStatus]}
+              {t("setStatus", { status: t(nextStatus) })}
             </button>
           ))}
         </div>
@@ -148,13 +139,13 @@ export default function OrderStatusManager({
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/20 px-4 py-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
               >
                 <XCircle size={17} />
-                Annuler la commande
+                {t("cancelOrder")}
               </button>
             ) : (
               <div className="space-y-3 rounded-xl border border-red-500/20 bg-red-500/[0.04] p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-red-400">
                   <AlertTriangle size={17} />
-                  Motif de l’annulation
+                  {t("cancelReason")}
                 </div>
 
                 <textarea
@@ -162,7 +153,7 @@ export default function OrderStatusManager({
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={500}
                   rows={3}
-                  placeholder="Saisissez le motif de l’annulation…"
+                  placeholder={t("reasonPlaceholder")}
                   className="w-full resize-none rounded-lg border border-white/10 bg-[#111] p-3 text-sm text-white outline-none focus:border-red-500/50"
                 />
 
@@ -173,7 +164,7 @@ export default function OrderStatusManager({
                     onClick={handleCancel}
                     className="flex-1 rounded-lg bg-red-500 px-3 py-2.5 text-sm font-bold text-white hover:bg-red-400 disabled:opacity-50"
                   >
-                    {isPending ? "Annulation…" : "Confirmer l’annulation"}
+                    {isPending ? t("cancelling") : t("confirmCancel")}
                   </button>
 
                   <button
@@ -186,7 +177,7 @@ export default function OrderStatusManager({
                     }}
                     className="rounded-lg border border-white/10 px-4 py-2.5 text-sm text-gray-300 hover:bg-white/5"
                   >
-                    Retour
+                    {t("back")}
                   </button>
                 </div>
               </div>
@@ -203,7 +194,7 @@ export default function OrderStatusManager({
       {(currentStatus === "delivered" ||
         currentStatus === "cancelled") && (
         <p className="mt-4 text-xs text-gray-500">
-          Cette commande a atteint un statut final et ne peut plus être modifiée.
+          {t("finalStatus")}
         </p>
       )}
     </section>

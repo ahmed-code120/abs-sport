@@ -15,6 +15,8 @@ export function getSupabasePublicConfig() {
 
   if (
     !["http:", "https:"].includes(parsedUrl.protocol) ||
+    (process.env.NODE_ENV === "production" &&
+      parsedUrl.protocol !== "https:") ||
     !parsedUrl.hostname ||
     parsedUrl.username ||
     parsedUrl.password ||

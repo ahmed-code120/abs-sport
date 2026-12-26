@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 export default function StoreFooter() {
+  const t = useTranslations("store.footer");
+  const nav = useTranslations("store.nav");
+  const cart = useTranslations("store.cart");
   const year = new Date().getFullYear();
 
   return (
@@ -11,32 +15,32 @@ export default function StoreFooter() {
             ABS <span className="text-orange-500">SPORT</span>
           </p>
           <p className="mt-3 max-w-xs text-sm leading-6 text-zinc-400">
-            Des essentiels de sport pour accompagner chacun de vos mouvements.
+            {t("description")}
           </p>
         </div>
         <div>
-          <h3 className="font-bold">Découvrir</h3>
+          <h3 className="font-bold">{t("discover")}</h3>
           <div className="mt-4 flex flex-col gap-3 text-sm text-zinc-400">
             <Link href="/products" className="hover:text-orange-400">
-              La boutique
+              {nav("shop")}
             </Link>
             <Link href="/cart" className="hover:text-orange-400">
-              Mon panier
+              {cart("title")}
             </Link>
             <Link href="/track" className="hover:text-orange-400">
-              Suivi de commande
+              {nav("tracking")}
             </Link>
           </div>
         </div>
         <div>
-          <h3 className="font-bold">Besoin d’aide ?</h3>
+          <h3 className="font-bold">{t("help")}</h3>
           <p className="mt-4 text-sm leading-6 text-zinc-400">
-            Pour toute question concernant une commande, contactez notre équipe.
+            {t("contact")}
           </p>
         </div>
       </div>
       <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-zinc-500">
-        © {year} ABS SPORT. Tous droits réservés.
+        © {year} ABS SPORT. {t("rights")}
       </div>
     </footer>
   );

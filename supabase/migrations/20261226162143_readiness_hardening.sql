@@ -1,9 +1,36 @@
--- Reviewed readiness migration. Apply to a staging clone first.
+-- Applied on owner-confirmed staging as migration version 20261226162143.
 -- Do not apply to production until table grants, policies, and admin flows
 -- have been validated by the project owner.
 
 -- Public storefront reads remain available; anonymous table writes are not
 -- needed because checkout uses the narrowly-scoped database RPC.
+alter table public.orders
+  add column if not exists customer_governorate text;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.orders'::regclass
+      and conname = 'orders_customer_governorate_check'
+  ) then
+    alter table public.orders
+      add constraint orders_customer_governorate_check
+      check (
+        customer_governorate is null
+        or customer_governorate in (
+          'tunis', 'ariana', 'ben_arous', 'manouba', 'nabeul', 'zaghouan',
+          'bizerte', 'beja', 'jendouba', 'kef', 'siliana', 'sousse',
+          'monastir', 'mahdia', 'sfax', 'kairouan', 'kasserine',
+          'sidi_bouzid', 'gabes', 'medenine', 'tataouine', 'gafsa',
+          'tozeur', 'kebili'
+        )
+      );
+  end if;
+end
+$$;
+
 revoke all on table
   public.profiles,
   public.orders,
@@ -132,6 +159,71 @@ revoke all on function public.create_store_order(text, text, text, text, text, j
 from public, anon, authenticated;
 grant execute on function public.create_store_order(text, text, text, text, text, jsonb)
 to service_role;
+
+-- Keep the existing order-creation implementation intact while adding the
+-- canonical governorate in the same transaction. The old city field receives
+-- the canonical ID when no locality is collected; existing rows are untouched.
+create or replace function public.create_store_order_with_governorate(
+  p_customer_name text,
+  p_customer_phone text,
+  p_customer_governorate text,
+  p_customer_address text,
+  p_notes text,
+  p_items jsonb
+)
+returns table(order_number text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_order_number text;
+begin
+  if p_customer_governorate is null
+    or p_customer_governorate not in (
+      'tunis', 'ariana', 'ben_arous', 'manouba', 'nabeul', 'zaghouan',
+      'bizerte', 'beja', 'jendouba', 'kef', 'siliana', 'sousse',
+      'monastir', 'mahdia', 'sfax', 'kairouan', 'kasserine',
+      'sidi_bouzid', 'gabes', 'medenine', 'tataouine', 'gafsa',
+      'tozeur', 'kebili'
+    )
+  then
+    raise exception 'Invalid customer governorate';
+  end if;
+
+  select created.order_number
+    into v_order_number
+    from public.create_store_order(
+      p_customer_name,
+      p_customer_phone,
+      p_customer_governorate,
+      p_customer_address,
+      p_notes,
+      p_items
+    ) as created;
+
+  if v_order_number is null then
+    raise exception 'Order creation returned no order number';
+  end if;
+
+  update public.orders
+    set customer_governorate = p_customer_governorate
+    where order_number = v_order_number;
+
+  if not found then
+    raise exception 'Created order could not be updated';
+  end if;
+
+  return query select v_order_number;
+end;
+$$;
+
+revoke all on function public.create_store_order_with_governorate(
+  text, text, text, text, text, jsonb
+) from public, anon, authenticated;
+grant execute on function public.create_store_order_with_governorate(
+  text, text, text, text, text, jsonb
+) to service_role;
 
 revoke all on function public.track_store_order(text, text)
 from public, anon, authenticated;

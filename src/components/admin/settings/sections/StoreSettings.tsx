@@ -2,46 +2,49 @@ import type { StoreSettingsRecord } from "@/types/settings";
 import { saveStoreSettings } from "@/app/admin/dashboard/settings/actions";
 import SettingsCard from "../shared/SettingsCard";
 import SettingsSaveButton from "../shared/SettingsSaveButton";
+import { getTranslations } from "next-intl/server";
 
 interface Props {
   settings: StoreSettingsRecord;
 }
 
-export default function StoreSettings({ settings }: Props) {
+export default async function StoreSettings({ settings }: Props) {
+  const t = await getTranslations("admin.settings");
   return (
     <SettingsCard
-      title="Informations de la boutique"
-      description="Gérez l’identité et les coordonnées de votre boutique."
+      title={t("storeCardTitle")}
+      description={t("storeCardDescription")}
     >
       <form action={saveStoreSettings} className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Nom de la boutique (arabe)" name="store_name_ar" defaultValue={settings.store_name_ar} />
-          <Field label="Nom de la boutique (français)" name="store_name_fr" defaultValue={settings.store_name_fr} />
-          <Field label="E-mail d’assistance" name="support_email" type="email" defaultValue={settings.support_email} />
-          <Field label="Téléphone d’assistance" name="support_phone" defaultValue={settings.support_phone} />
+          <Field label={t("storeNameArabic")} name="store_name_ar" defaultValue={settings.store_name_ar} />
+          <Field label={t("storeNameFrench")} name="store_name_fr" defaultValue={settings.store_name_fr} />
+          <Field label={t("supportEmail")} name="support_email" type="email" defaultValue={settings.support_email} />
+          <Field label={t("supportPhone")} name="support_phone" defaultValue={settings.support_phone} />
         </div>
 
         <div>
-          <label className="mb-2 block text-sm text-gray-300">
-            Adresse de la boutique
+          <label htmlFor="address" className="mb-2 block text-sm text-gray-300">
+            {t("address")}
           </label>
           <input
             name="address"
+            id="address"
             defaultValue={settings.address}
             maxLength={300}
             className="settings-input"
-            placeholder="Adresse de la boutique"
+            placeholder={t("address")}
           />
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <TextArea
-            label="Description (arabe)"
+            label={t("descriptionArabic")}
             name="store_description_ar"
             defaultValue={settings.store_description_ar}
           />
           <TextArea
-            label="Description (français)"
+            label={t("descriptionFrench")}
             name="store_description_fr"
             defaultValue={settings.store_description_fr}
           />
@@ -66,9 +69,10 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-2 block text-sm text-gray-300">{label}</label>
+      <label htmlFor={name} className="mb-2 block text-sm text-gray-300">{label}</label>
       <input
         name={name}
+        id={name}
         type={type}
         defaultValue={defaultValue}
         className="settings-input"
@@ -89,9 +93,10 @@ function TextArea({
 }) {
   return (
     <div>
-      <label className="mb-2 block text-sm text-gray-300">{label}</label>
+      <label htmlFor={name} className="mb-2 block text-sm text-gray-300">{label}</label>
       <textarea
         name={name}
+        id={name}
         defaultValue={defaultValue}
         rows={4}
         maxLength={1000}

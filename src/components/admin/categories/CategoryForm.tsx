@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import {
   createCategory,
   updateCategory,
@@ -44,6 +45,9 @@ export default function CategoryForm({
   category,
   onClose,
 }: Props) {
+  const t = useTranslations("admin.categories");
+  const errors = useTranslations("admin.categoryErrors");
+  const common = useTranslations("common");
   const [nameFr, setNameFr] = useState(category?.name_fr ?? "");
   const [nameAr, setNameAr] = useState(category?.name_ar ?? "");
   const [slug, setSlug] = useState(category?.slug ?? "");
@@ -88,11 +92,19 @@ export default function CategoryForm({
 
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur est survenue."
-      );
+      const code = err instanceof Error ? err.message : "unknown";
+      const messages: Record<string, string> = {
+        validation: errors("validation"),
+        slug_invalid: errors("slugInvalid"),
+        image_invalid: errors("imageInvalid"),
+        upload_failed: errors("uploadFailed"),
+        create_failed: errors("saveFailed"),
+        update_failed: errors("saveFailed"),
+        id_invalid: errors("validation"),
+        not_found: errors("notFound"),
+        unknown: t("error"),
+      };
+      setError(messages[code] ?? t("error"));
     } finally {
       setLoading(false);
     }
@@ -114,17 +126,17 @@ export default function CategoryForm({
         <div className="flex items-center justify-between border-b border-white/10 p-6">
           <div>
             <h2 id="category-dialog-title" className="text-xl font-bold text-white">
-              {category ? "Modifier la catégorie" : "Ajouter une catégorie"}
+              {category ? t("edit") : t("add")}
             </h2>
             <p id="category-dialog-description" className="mt-1 text-sm text-gray-400">
-              Gérez les informations de la catégorie.
+              {t("formHint")}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer la fenêtre"
+            aria-label={common("close")}
             className="rounded-lg p-2 text-gray-400 hover:bg-white/10 hover:text-white"
           >
             <X size={21} />
@@ -136,7 +148,7 @@ export default function CategoryForm({
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm text-gray-300">
-                Nom de catégorie (français) *
+                {t("nameFr")}
               </label>
 
               <input
@@ -148,14 +160,14 @@ export default function CategoryForm({
                     setSlug(generateSlug(e.target.value));
                   }
                 }}
-                placeholder="Ex: Chaussures"
+                placeholder={t("example")}
                 className="w-full rounded-xl border border-white/10 bg-[#0b0b0b] px-4 py-3 text-white outline-none transition focus:border-orange-500"
               />
             </div>
 
             <div>
               <label className="mb-2 block text-sm text-gray-300">
-                Nom de catégorie (arabe) *
+                {t("nameAr")}
               </label>
 
               <input
@@ -171,7 +183,7 @@ export default function CategoryForm({
 
           <div>
             <label className="mb-2 block text-sm text-gray-300">
-              Identifiant URL *
+              {t("slug")}
             </label>
 
             <input
@@ -183,13 +195,13 @@ export default function CategoryForm({
             />
 
             <p className="mt-2 text-xs text-gray-500">
-              Identifiant utilisé dans l’URL. Exemple : /categories/chaussures
+              {t("urlHint")}
             </p>
           </div>
 
           <div>
             <label className="mb-2 block text-sm text-gray-300">
-              Image de la catégorie
+              {t("image")}
             </label>
 
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-[#0b0b0b] p-6 transition hover:border-orange-500">
@@ -197,7 +209,7 @@ export default function CategoryForm({
               {preview ? (
                 <Image
                   src={preview}
-                  alt="Aperçu de la catégorie"
+                  alt={t("imagePreview")}
                   width={560}
                   height={144}
                   unoptimized
@@ -210,17 +222,17 @@ export default function CategoryForm({
               <Upload className="mb-2 text-orange-500" size={20} />
 
               <span className="text-sm text-gray-300">
-                Cliquer pour choisir une image
+                {t("chooseImage")}
               </span>
 
               <span className="mt-1 text-xs text-gray-500">
-                JPG, PNG, WEBP — 5 Mo maximum
+                {t("imageLimit")}
               </span>
 
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                aria-label="Image de la catégorie"
+                aria-label={t("image")}
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -246,7 +258,7 @@ export default function CategoryForm({
               onClick={onClose}
               className="rounded-xl border border-white/10 px-5 py-3 text-sm text-gray-300 hover:bg-white/5"
             >
-              Annuler
+              {common("cancel")}
             </button>
 
             <button
@@ -260,7 +272,7 @@ export default function CategoryForm({
                 <Save size={18} />
               )}
 
-              {loading ? "Enregistrement…" : "Enregistrer la catégorie"}
+              {loading ? common("loading") : t("saveCategory")}
             </button>
           </div>
         </form>

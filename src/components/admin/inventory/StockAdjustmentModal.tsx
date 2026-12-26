@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { X, Boxes, Loader2 } from "lucide-react";
 
@@ -26,6 +27,9 @@ export default function StockAdjustmentModal({
   const [quantity, setQuantity] = useState("1");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const locale = useLocale();
+  const t = useTranslations("admin.inventory");
+  const common = useTranslations("common");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,17 +41,17 @@ export default function StockAdjustmentModal({
       parsedQuantity < 0 ||
       parsedQuantity > 1000000
     ) {
-      setError("Saisissez une quantité valide.");
+      setError(t("invalidQuantity"));
       return;
     }
 
     if (mode !== "set" && parsedQuantity === 0) {
-      setError("La quantité doit être supérieure à zéro.");
+      setError(t("greaterThanZero"));
       return;
     }
 
     if (mode === "remove" && parsedQuantity > product.stock) {
-      setError("La quantité demandée dépasse le stock disponible.");
+      setError(t("tooMuch"));
       return;
     }
 
@@ -63,11 +67,13 @@ export default function StockAdjustmentModal({
 
       onSuccess();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "La mise à jour du stock a échoué."
-      );
+      const code = err instanceof Error ? err.message : "";
+      const errorKeys: Record<string, string> = {
+        unauthenticated: "authenticated",
+        invalid_adjustment: "invalidAdjustment",
+        stock_update_failed: "updateFailed",
+      };
+      setError(t(errorKeys[code] ?? "updateFailed"));
     } finally {
       setLoading(false);
     }
@@ -75,6 +81,9 @@ export default function StockAdjustmentModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stock-adjustment-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !loading) {
@@ -86,12 +95,12 @@ export default function StockAdjustmentModal({
 
         <div className="flex items-center justify-between border-b border-white/10 p-5">
           <div>
-            <h2 className="text-lg font-bold text-white">
-              Ajuster le stock
+            <h2 id="stock-adjustment-title" className="text-lg font-bold text-white">
+              {t("adjustTitle")}
             </h2>
 
             <p className="mt-1 text-xs text-gray-400">
-              Mettre à jour le stock du produit
+              {t("updateProduct")}
             </p>
           </div>
 
@@ -100,7 +109,7 @@ export default function StockAdjustmentModal({
             onClick={onClose}
             disabled={loading}
             className="rounded-lg p-2 text-gray-400 hover:bg-white/10 hover:text-white"
-            aria-label="Fermer la fenêtre"
+            aria-label={t("closeDialog")}
           >
             <X size={20} />
           </button>
@@ -114,7 +123,7 @@ export default function StockAdjustmentModal({
                 {product.image_url ? (
                   <Image
                     src={product.image_url}
-                    alt={product.name_fr}
+                    alt={locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
                     width={48}
                     height={48}
                     unoptimized
@@ -127,7 +136,7 @@ export default function StockAdjustmentModal({
 
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-white">
-                  {product.name_fr}
+                  {locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
                 </p>
 
                 <p className="mt-1 text-xs text-gray-500">
@@ -135,13 +144,13 @@ export default function StockAdjustmentModal({
                 </p>
               </div>
 
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xl font-bold text-orange-400">
-                  {product.stock}
+                  {product.stock.toLocaleString(locale)}
                 </p>
 
                 <p className="text-xs text-gray-500">
-                  Stock actuel
+                  {t("currentStock")}
                 </p>
               </div>
             </div>
@@ -149,14 +158,14 @@ export default function StockAdjustmentModal({
 
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-300">
-              Type d’ajustement
+              {t("adjustmentType")}
             </label>
 
             <div className="grid grid-cols-3 gap-2">
               {([
-                ["add", "Ajouter"],
-                ["remove", "Retirer"],
-                ["set", "Définir"],
+                ["add", t("add")],
+                ["remove", t("remove")],
+                ["set", t("set")],
               ] as const).map(([value, label]) => (
                 <button
                   key={value}
@@ -183,7 +192,7 @@ export default function StockAdjustmentModal({
               htmlFor="stock-quantity"
               className="mb-2 block text-sm font-medium text-gray-300"
             >
-              {mode === "set" ? "Nouvelle quantité en stock" : "Quantité"}
+              {mode === "set" ? t("newQuantity") : t("quantity")}
             </label>
 
             <input
@@ -201,7 +210,7 @@ export default function StockAdjustmentModal({
 
           <div className="rounded-xl bg-white/[0.04] p-4">
             <p className="text-xs text-gray-400">
-              Stock estimé après l’ajustement
+              {t("estimated")}
             </p>
 
             <p className="mt-2 text-2xl font-bold text-orange-400">
@@ -212,7 +221,7 @@ export default function StockAdjustmentModal({
                   : mode === "remove"
                     ? product.stock - (Number(quantity) || 0)
                     : Number(quantity) || 0
-              )}
+              ).toLocaleString(locale)}
             </p>
           </div>
 
@@ -229,7 +238,7 @@ export default function StockAdjustmentModal({
               onClick={onClose}
               className="flex-1 rounded-xl border border-white/10 py-3 text-sm font-semibold text-gray-300 hover:bg-white/5"
             >
-              Annuler
+              {common("cancel")}
             </button>
 
             <button
@@ -240,10 +249,10 @@ export default function StockAdjustmentModal({
               {loading ? (
                 <>
                   <Loader2 size={17} className="animate-spin" />
-                  Traitement…
+                  {t("processing")}
                 </>
               ) : (
-                "Confirmer l’ajustement"
+                t("confirm")
               )}
             </button>
           </div>

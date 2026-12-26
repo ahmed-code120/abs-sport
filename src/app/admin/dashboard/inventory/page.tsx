@@ -4,8 +4,10 @@ import InventoryOverview from "@/components/admin/inventory/InventoryOverview";
 import InventoryTable from "@/components/admin/inventory/InventoryTable";
 
 import type { InventoryProduct } from "@/types/inventory";
+import { getTranslations } from "next-intl/server";
 
 export default async function InventoryPage() {
+  const t = await getTranslations("admin.inventory");
   const supabase = await createClient();
 
   const {
@@ -32,12 +34,8 @@ export default async function InventoryPage() {
     return (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-5">
         <h2 className="font-bold text-red-400">
-          Failed to load inventory
+          {t("loadError")}
         </h2>
-
-        <p className="mt-2 text-sm text-gray-400">
-          {error.message}
-        </p>
       </div>
     );
   }

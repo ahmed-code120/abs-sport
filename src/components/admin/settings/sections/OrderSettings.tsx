@@ -2,21 +2,23 @@ import type { StoreSettingsRecord } from "@/types/settings";
 import { saveOrderSettings } from "@/app/admin/dashboard/settings/actions";
 import SettingsCard from "../shared/SettingsCard";
 import SettingsSaveButton from "../shared/SettingsSaveButton";
+import { getTranslations } from "next-intl/server";
 
-export default function OrderSettings({
+export default async function OrderSettings({
   settings,
 }: {
   settings: StoreSettingsRecord;
 }) {
+  const t = await getTranslations("admin.settings");
   return (
     <SettingsCard
-      title="Configuration des commandes"
-      description="Définissez les conditions et le mode de confirmation des commandes."
+      title={t("orderSettingsTitle")}
+      description={t("orderSettingsDescription")}
     >
       <form action={saveOrderSettings} className="space-y-6">
         <div>
           <label className="mb-2 block text-sm text-gray-300">
-            Montant minimum de commande (TND)
+            {t("minimumOrder")}
           </label>
 
           <input
@@ -31,18 +33,18 @@ export default function OrderSettings({
           />
 
           <p className="mt-2 text-xs text-gray-500">
-            Saisissez zéro pour accepter les commandes de tout montant.
+            {t("zeroMinimumHint")}
           </p>
         </div>
 
         <label className="flex items-center justify-between gap-4 rounded-xl border border-white/10 p-4">
           <div>
             <p className="font-medium text-white">
-              Confirmation automatique des commandes
+              {t("autoConfirm")}
             </p>
 
             <p className="mt-1 text-xs text-gray-400">
-              Confirmer automatiquement les nouvelles commandes.
+              {t("autoConfirmDescription")}
             </p>
           </div>
 
@@ -55,8 +57,7 @@ export default function OrderSettings({
         </label>
 
         <p className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4 text-xs leading-6 text-gray-400">
-          La confirmation automatique s’applique désormais aux nouvelles
-          commandes.
+          {t("autoConfirmNote")}
         </p>
 
         <SettingsSaveButton />

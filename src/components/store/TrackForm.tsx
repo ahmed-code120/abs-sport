@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PackageCheck, Search } from "lucide-react";
-import { trackOrder, type TrackedOrder } from "@/app/track/actions";
+import type { TrackedOrder } from "@/types/tracked-order";
 
 const fieldClass =
   "mt-2 w-full rounded-xl border border-zinc-200 px-4 py-3 font-normal outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10";
 
 export default function TrackForm({ initialOrder }: { initialOrder: string }) {
+  const locale = useLocale();
+  const t = useTranslations("store.tracking");
   const [order, setOrder] = useState(initialOrder);
   const [phone, setPhone] = useState("");
   const [result, setResult] = useState<TrackedOrder | null>(null);
@@ -21,16 +24,31 @@ export default function TrackForm({ initialOrder }: { initialOrder: string }) {
     setResult(null);
 
     try {
-      const data = await trackOrder(order, phone);
-      if (!data) {
+      const response = await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order, phone }),
+      });
+      if (response.status === 429) {
         setError(
-          "Aucune commande ne correspond à ces informations. Vérifiez-les puis réessayez.",
+          t("tooMany", { seconds: response.headers.get("Retry-After") ?? "quelques" }),
         );
+      } else if (!response.ok) {
+        setError(t("unavailable"));
       } else {
-        setResult(data);
+        const { order: data } = (await response.json()) as {
+          order: TrackedOrder | null;
+        };
+        if (!data) {
+          setError(
+            t("notFound"),
+          );
+        } else {
+          setResult(data);
+        }
       }
     } catch {
-      setError("Le suivi est momentanément indisponible. Réessayez plus tard.");
+      setError(t("unavailable"));
     } finally {
       setBusy(false);
     }
@@ -40,7 +58,7 @@ export default function TrackForm({ initialOrder }: { initialOrder: string }) {
     <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6">
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm font-bold">
-          Référence de commande
+          {t("reference")}
           <input
             required
             value={order}
@@ -49,7 +67,7 @@ export default function TrackForm({ initialOrder }: { initialOrder: string }) {
           />
         </label>
         <label className="block text-sm font-bold">
-          Numéro de téléphone utilisé lors de la commande
+          {t("phone")}
           <input
             required
             type="tel"
@@ -64,7 +82,7 @@ export default function TrackForm({ initialOrder }: { initialOrder: string }) {
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#101923] py-4 font-black text-white transition hover:bg-orange-600 disabled:opacity-50"
         >
           <Search size={17} />
-          {busy ? "Recherche en cours…" : "Rechercher ma commande"}
+          {busy ? t("searching") : t("search")}
         </button>
       </form>
 
@@ -77,18 +95,21 @@ export default function TrackForm({ initialOrder }: { initialOrder: string }) {
         <div className="mt-6 rounded-xl bg-zinc-50 p-4 sm:p-5">
           <div className="flex items-center gap-2 text-green-700">
             <PackageCheck size={20} />
-            <b>Commande trouvée</b>
+            <b>{t("found")}</b>
           </div>
           <p className="mt-3 text-xs text-zinc-500">{result.order_number}</p>
           <p className="mt-1 text-xl font-black capitalize">
-            {result.status.replace(/_/g, " ")}
+            {t(result.status as "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled")}
           </p>
           <p className="mt-2 text-sm text-zinc-500">
-            Total : {Number(result.total).toFixed(3)} TND
+            {t("total", { amount: Number(result.total).toFixed(3) })}
           </p>
           <p className="mt-1 text-xs text-zinc-400">
-            Dernière mise à jour :{" "}
-            {new Date(result.updated_at || result.created_at).toLocaleString("fr-FR")}
+            {t("lastUpdate", {
+              date: new Date(result.updated_at || result.created_at).toLocaleString(
+                locale === "ar" ? "ar-TN" : "fr-TN",
+              ),
+            })}
           </p>
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ShoppingBag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCart, type CartProduct } from "@/components/store/cart/CartProvider";
 
 export default function AddToCartButton({
@@ -9,6 +10,7 @@ export default function AddToCartButton({
 }: {
   product: CartProduct;
 }) {
+  const t = useTranslations("store.products");
   const { add } = useCart();
   const [added, setAdded] = useState(false);
 
@@ -24,10 +26,10 @@ export default function AddToCartButton({
     >
       {added ? <Check size={18} /> : <ShoppingBag size={18} />}
       {product.stock < 1
-        ? "Indisponible"
+        ? t("unavailable")
         : added
-          ? "Ajouté au panier"
-          : "Ajouter au panier"}
+          ? t("addedToCart")
+          : t("addToCart")}
     </button>
   );
 }

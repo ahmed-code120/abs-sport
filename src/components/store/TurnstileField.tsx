@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 
 type TurnstileApi = {
@@ -28,6 +29,7 @@ export default function TurnstileField({
 }: {
   onToken: (token: string) => void;
 }) {
+  const t = useTranslations("store.checkout");
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -64,7 +66,7 @@ export default function TurnstileField({
         strategy="afterInteractive"
         onReady={renderWidget}
       />
-      <div ref={containerRef} aria-label="Vérification anti-robot" />
+      <div ref={containerRef} aria-label={t("turnstileLabel")} />
     </>
   );
 }

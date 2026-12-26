@@ -3,16 +3,18 @@ import { savePaymentSettings } from "@/app/admin/dashboard/settings/actions";
 import SettingsCard from "../shared/SettingsCard";
 import SettingsSaveButton from "../shared/SettingsSaveButton";
 import { Banknote, ShieldCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-export default function PaymentSettings({
+export default async function PaymentSettings({
   settings,
 }: {
   settings: StoreSettingsRecord;
 }) {
+  const t = await getTranslations("admin.settings");
   return (
     <SettingsCard
-      title="Modes de paiement"
-      description="Gérez le mode de paiement proposé à vos clients."
+      title={t("paymentTitle")}
+      description={t("paymentDescription")}
     >
       <form action={savePaymentSettings} className="space-y-6">
         <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-5">
@@ -24,21 +26,21 @@ export default function PaymentSettings({
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-semibold text-white">
-                  Paiement à la livraison
+                  {t("cashOnDelivery")}
                 </h3>
 
                 <span className="rounded-full bg-green-500/10 px-2 py-1 text-xs text-green-400">
-                  Actif
+                  {t("active")}
                 </span>
               </div>
 
               <p className="mt-2 text-sm text-gray-400">
-                Les clients paient à la réception de leur commande.
+                {t("cashDescription")}
               </p>
 
               <div className="mt-4 flex items-center gap-2 text-xs text-gray-400">
                 <ShieldCheck className="h-4 w-4 text-green-500" />
-                Seul le mode de paiement autorisé est activé.
+                {t("paymentAllowed")}
               </div>
             </div>
 
@@ -47,13 +49,13 @@ export default function PaymentSettings({
               name="cod_enabled"
               defaultChecked={settings.cod_enabled}
               className="settings-checkbox"
-              aria-label="Activer le paiement à la livraison"
+              aria-label={t("enableCash")}
             />
           </div>
         </div>
 
         <p className="text-xs text-gray-500">
-          Le paiement à la livraison est requis par la configuration actuelle d’ABS SPORT.
+          {t("cashRequired")}
         </p>
 
         <SettingsSaveButton />

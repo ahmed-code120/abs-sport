@@ -3,11 +3,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCart } from "@/components/store/cart/CartProvider";
 import StoreHeader from "@/components/store/StoreHeader";
 import StoreFooter from "@/components/store/StoreFooter";
 
 export default function CartPage() {
+  const locale = useLocale();
+  const t = useTranslations("store.cart");
+  const formatMoney = (value: number) =>
+    `${value.toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TND`;
+  const productName = (nameFr: string, nameAr: string) =>
+    locale === "ar" ? nameAr || nameFr : nameFr;
   const { items, subtotal, setQuantity, remove } = useCart();
 
   return (
@@ -15,22 +22,22 @@ export default function CartPage() {
       <StoreHeader />
       <main className="mx-auto max-w-6xl px-4 py-9 sm:px-5 sm:py-12 md:px-8">
         <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-700">
-          Votre sélection
+          {t("selection")}
         </p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">Mon panier</h1>
+        <h1 className="mt-2 text-3xl font-black sm:text-4xl">{t("title")}</h1>
 
         {!items.length ? (
           <div className="mt-8 rounded-3xl border border-dashed border-zinc-300 bg-white p-8 text-center sm:mt-10 sm:p-16">
             <ShoppingBag className="mx-auto text-zinc-300" size={42} />
-            <h2 className="mt-4 text-xl font-black">Votre panier est vide</h2>
+            <h2 className="mt-4 text-xl font-black">{t("empty")}</h2>
             <p className="mt-2 text-sm text-zinc-500">
-              Découvrez nos produits et trouvez votre prochain indispensable.
+              {t("emptyDescription")}
             </p>
             <Link
               href="/products"
               className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-orange-500 px-6 py-3 font-bold text-white"
             >
-              Découvrir la boutique
+              {t("discover")}
             </Link>
           </div>
         ) : (
@@ -44,7 +51,7 @@ export default function CartPage() {
                   {product.image_url ? (
                     <Image
                       src={product.image_url}
-                      alt={product.name_fr}
+                      alt={productName(product.name_fr, product.name_ar)}
                       width={96}
                       height={96}
                       unoptimized
@@ -57,25 +64,25 @@ export default function CartPage() {
                   )}
                   <div className="min-w-0 flex-1">
                     <h2 className="line-clamp-2 text-sm font-black sm:text-base">
-                      {product.name_fr}
+                      {productName(product.name_fr, product.name_ar)}
                     </h2>
                     <p className="mt-1 text-sm font-bold text-orange-700">
-                      {product.price.toFixed(3)} TND
+                      {formatMoney(product.price)}
                     </p>
                     <div className="mt-3 flex items-center gap-2">
                       <button
                         onClick={() => setQuantity(product.id, quantity - 1)}
-                        aria-label={`Diminuer la quantité de ${product.name_fr}`}
+                        aria-label={t("decrease", { product: productName(product.name_fr, product.name_ar) })}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border"
                       >
                         <Minus size={14} />
                       </button>
                       <span className="w-6 text-center text-sm font-bold">
-                        {quantity}
+                        {quantity.toLocaleString(locale)}
                       </span>
                       <button
                         onClick={() => setQuantity(product.id, quantity + 1)}
-                        aria-label={`Augmenter la quantité de ${product.name_fr}`}
+                        aria-label={t("increase", { product: productName(product.name_fr, product.name_ar) })}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border"
                       >
                         <Plus size={14} />
@@ -84,7 +91,7 @@ export default function CartPage() {
                   </div>
                   <button
                     onClick={() => remove(product.id)}
-                    aria-label={`Retirer ${product.name_fr} du panier`}
+                    aria-label={t("remove", { product: productName(product.name_fr, product.name_ar) })}
                     className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-lg text-zinc-400 hover:bg-red-50 hover:text-red-500"
                   >
                     <Trash2 size={18} />
@@ -94,33 +101,33 @@ export default function CartPage() {
             </div>
 
             <aside className="h-fit rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 lg:sticky lg:top-24">
-              <h2 className="text-lg font-black">Récapitulatif</h2>
+              <h2 className="text-lg font-black">{t("summary")}</h2>
               <div className="mt-5 flex justify-between text-sm">
-                <span className="text-zinc-500">Sous-total</span>
-                <b>{subtotal.toFixed(3)} TND</b>
+                <span className="text-zinc-500">{t("subtotal")}</span>
+                <b>{formatMoney(subtotal)}</b>
               </div>
               <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm">
-                <span className="text-zinc-500">Livraison</span>
-                <span className="text-right text-zinc-500">
-                  Calculée à l’étape suivante
+                <span className="text-zinc-500">{t("delivery")}</span>
+                <span className="text-end text-zinc-500">
+                  {t("deliveryLater")}
                 </span>
               </div>
               <div className="my-5 border-t" />
               <div className="flex justify-between text-lg font-black">
-                <span>Total des articles</span>
-                <span>{subtotal.toFixed(3)} TND</span>
+                <span>{t("itemsTotal")}</span>
+                <span>{formatMoney(subtotal)}</span>
               </div>
               <Link
                 href="/checkout"
                 className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-500 py-4 font-black text-white transition hover:bg-orange-600"
               >
-                Continuer la commande <ArrowRight size={17} />
+                {t("continue")} <ArrowRight data-directional="true" size={17} />
               </Link>
               <Link
                 href="/products"
                 className="mt-4 block text-center text-sm font-bold text-zinc-500"
               >
-                Continuer mes achats
+                {t("continueShopping")}
               </Link>
             </aside>
           </div>

@@ -9,18 +9,30 @@ import {
 } from "lucide-react";
 
 import type { OrderDetails as OrderDetailsType } from "@/types/orders";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getTunisianGovernorateLabel } from "@/lib/tunisian-governorates";
 
 import OrderStatusManager from "./OrderStatusManager";
 import OrderStatusHistory from "./OrderStatusHistory";
 import OrderInvoice from "./OrderInvoice";
 
-export default function OrderDetails({
+export default async function OrderDetails({
   order,
 }: {
   order: OrderDetailsType;
 }) {
+  const locale = await getLocale();
+  const t = await getTranslations("admin.orders");
+  const governorateLabel = getTunisianGovernorateLabel(
+    order.customer_governorate,
+    locale,
+  );
+  const locality =
+    order.customer_governorate && order.customer_city === order.customer_governorate
+      ? null
+      : order.customer_city;
   const currency = (value: number) =>
-    `${Number(value).toFixed(3)} TND`;
+    `${Number(value).toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TND`;
 
   return (
     <div className="space-y-7">
@@ -29,25 +41,25 @@ export default function OrderDetails({
           href="/admin/dashboard/orders"
           className="mb-5 inline-flex items-center gap-2 text-sm text-gray-400 transition hover:text-orange-400"
         >
-          <ArrowLeft size={17} />
-          Retour aux commandes
+          <ArrowLeft data-directional="true" size={17} />
+          {t("back")}
         </Link>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-xs text-gray-500">
-              ABS SPORT / Commandes / Détail
+              {t("detail")}
             </p>
             <h1 className="mt-2 text-3xl font-bold text-white">
-              Commande n° {order.order_number}
+              {t("order")} n° <span dir="ltr">{order.order_number}</span>
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              Créée le {new Date(order.created_at).toLocaleString("fr-FR")}
+              {t("createdAt", { date: new Date(order.created_at).toLocaleString(locale) })}
             </p>
           </div>
 
           <span className="w-fit rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase text-gray-300">
-            Paiement à la livraison
+            {t("cash")}
           </span>
         </div>
       </div>
@@ -59,7 +71,7 @@ export default function OrderDetails({
             <div className="mb-5 flex items-center gap-3">
               <User className="text-orange-400" size={21} />
               <h2 className="font-bold text-white">
-                Informations client
+                {t("customerInfo")}
               </h2>
             </div>
 
@@ -67,7 +79,7 @@ export default function OrderDetails({
               <div className="flex items-start gap-3">
                 <User size={17} className="mt-1 text-gray-500" />
                 <div>
-                  <p className="text-xs text-gray-500">Nom complet</p>
+                  <p className="text-xs text-gray-500">{t("fullName")}</p>
                   <p className="mt-1 text-sm font-semibold text-white">
                     {order.customer_name}
                   </p>
@@ -77,27 +89,46 @@ export default function OrderDetails({
               <div className="flex items-start gap-3">
                 <Phone size={17} className="mt-1 text-gray-500" />
                 <div>
-                  <p className="text-xs text-gray-500">Téléphone</p>
+                  <p className="text-xs text-gray-500">{t("phone")}</p>
                   <p dir="ltr" className="mt-1 text-sm font-semibold text-white">
                     {order.customer_phone}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <MapPin size={17} className="mt-1 text-gray-500" />
-                <div>
-                  <p className="text-xs text-gray-500">Ville</p>
-                  <p className="mt-1 text-sm text-white">
-                    {order.customer_city}
-                  </p>
+              {governorateLabel ? (
+                <div className="flex items-start gap-3">
+                  <MapPin size={17} className="mt-1 text-gray-500" />
+                  <div>
+                    <p className="text-xs text-gray-500">{t("governorate")}</p>
+                    <p className="mt-1 text-sm text-white">{governorateLabel}</p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-start gap-3">
+                  <MapPin size={17} className="mt-1 text-gray-500" />
+                  <div>
+                    <p className="text-xs text-gray-500">{t("city")}</p>
+                    <p className="mt-1 text-sm text-white">
+                      {order.customer_city}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {governorateLabel && locality && (
+                <div className="flex items-start gap-3">
+                  <MapPin size={17} className="mt-1 text-gray-500" />
+                  <div>
+                    <p className="text-xs text-gray-500">{t("city")}</p>
+                    <p className="mt-1 text-sm text-white">{locality}</p>
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-start gap-3">
                 <MapPin size={17} className="mt-1 text-gray-500" />
                 <div>
-                  <p className="text-xs text-gray-500">Adresse</p>
+                  <p className="text-xs text-gray-500">{t("address")}</p>
                   <p className="mt-1 text-sm text-white">
                     {order.customer_address}
                   </p>
@@ -109,7 +140,7 @@ export default function OrderDetails({
               <div className="mt-5 rounded-xl bg-white/[0.03] p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold text-gray-400">
                   <StickyNote size={15} />
-                  Notes
+                  {t("notes")}
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-gray-300">
                   {order.notes}
@@ -123,18 +154,18 @@ export default function OrderDetails({
             <div className="flex items-center gap-3 border-b border-white/10 p-5">
               <Package className="text-orange-400" size={21} />
               <h2 className="font-bold text-white">
-                Produits commandés
+                {t("items")}
               </h2>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[500px] text-left">
+              <table className="w-full min-w-[500px] text-start">
                 <thead className="bg-white/[0.03] text-xs text-gray-500">
                   <tr>
-                    <th className="px-5 py-4">Produit</th>
-                    <th className="px-5 py-4">Quantité</th>
-                    <th className="px-5 py-4">Prix unitaire</th>
-                    <th className="px-5 py-4 text-right">Total</th>
+                    <th className="px-5 py-4">{t("product")}</th>
+                    <th className="px-5 py-4">{t("quantity")}</th>
+                    <th className="px-5 py-4">{t("unitPrice")}</th>
+                    <th className="px-5 py-4 text-end">{t("total")}</th>
                   </tr>
                 </thead>
 
@@ -150,7 +181,7 @@ export default function OrderDetails({
                       <td className="px-5 py-4 text-sm text-gray-300">
                         {currency(item.unit_price)}
                       </td>
-                      <td className="px-5 py-4 text-right text-sm font-semibold text-white">
+                      <td className="px-5 py-4 text-end text-sm font-semibold text-white">
                         {currency(item.line_total)}
                       </td>
                     </tr>
@@ -161,15 +192,15 @@ export default function OrderDetails({
 
             <div className="space-y-3 border-t border-white/10 p-5">
               <div className="flex justify-between text-sm text-gray-400">
-                <span>Sous-total</span>
+                <span>{t("subtotal")}</span>
                 <span>{currency(order.subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-400">
-                <span>Frais de livraison</span>
+                <span>{t("deliveryFee")}</span>
                 <span>{currency(order.delivery_fee)}</span>
               </div>
               <div className="flex justify-between border-t border-white/10 pt-4 text-base font-bold text-white">
-                <span>Total à payer</span>
+                <span>{t("totalToPay")}</span>
                 <span className="text-orange-400">
                   {currency(order.total)}
                 </span>

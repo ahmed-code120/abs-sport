@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import CategoryForm, { type Category } from "./CategoryForm";
 
@@ -29,7 +30,7 @@ type Props = {
   categories: Category[];
 };
 
-function formatDate(date: string | null | undefined): string {
+function formatDate(date: string | null | undefined, locale: string): string {
   if (!date) return "—";
 
   const parsedDate = new Date(date);
@@ -38,7 +39,7 @@ function formatDate(date: string | null | undefined): string {
     return "—";
   }
 
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-TN" : "fr-TN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -47,6 +48,11 @@ function formatDate(date: string | null | undefined): string {
 }
 
 export default function CategoryTable({ categories }: Props) {
+  const locale = useLocale();
+  const t = useTranslations("admin.categories");
+  const admin = useTranslations("admin");
+  const actionErrors = useTranslations("admin.categoryErrors");
+  const common = useTranslations("common");
   const router = useRouter();
 
   const [search, setSearch] = useState("");
@@ -59,7 +65,7 @@ export default function CategoryTable({ categories }: Props) {
   const safeCategories = categories;
 
   const filteredCategories = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("fr");
+    const query = search.trim().toLocaleLowerCase(locale);
 
     if (!query) return safeCategories;
 
@@ -72,11 +78,11 @@ export default function CategoryTable({ categories }: Props) {
 
       return searchableValues.some((value) =>
         String(value ?? "")
-          .toLocaleLowerCase("fr")
+          .toLocaleLowerCase(locale)
           .includes(query)
       );
     });
-  }, [safeCategories, search]);
+  }, [safeCategories, search, locale]);
 
   const activeCount = safeCategories.filter(
     (category) => category.is_active
@@ -112,7 +118,9 @@ export default function CategoryTable({ categories }: Props) {
     if (processingId || isPending) return;
 
     const confirmed = window.confirm(
-      `Supprimer définitivement la catégorie « ${category.name_fr} » ?`
+      admin("confirmDeleteCategory", {
+        category: locale === "ar" ? category.name_ar || category.name_fr : category.name_fr,
+      })
     );
 
     if (!confirmed) return;
@@ -124,10 +132,11 @@ export default function CategoryTable({ categories }: Props) {
       await deleteCategory(category.id);
       refreshData();
     } catch (err) {
+      const code = err instanceof Error ? err.message : "delete_failed";
       setError(
-        err instanceof Error
-          ? err.message
-          : "La catégorie n’a pas pu être supprimée."
+        code === "delete_failed"
+          ? actionErrors("deleteFailed")
+          : admin("deleteCategoryFailed"),
       );
     } finally {
       setProcessingId(null);
@@ -148,10 +157,11 @@ export default function CategoryTable({ categories }: Props) {
 
       refreshData();
     } catch (err) {
+      const code = err instanceof Error ? err.message : "status_failed";
       setError(
-        err instanceof Error
-          ? err.message
-          : "Le statut de la catégorie n’a pas pu être modifié."
+        code === "status_failed"
+          ? actionErrors("statusFailed")
+          : admin("toggleCategoryFailed"),
       );
     } finally {
       setProcessingId(null);
@@ -167,17 +177,17 @@ export default function CategoryTable({ categories }: Props) {
           <div className="mb-3 flex items-center gap-2 text-xs font-medium text-gray-500">
             <span>ABS SPORT</span>
             <span>/</span>
-            <span>Administration</span>
+            <span>{t("admin")}</span>
             <span>/</span>
-            <span className="text-orange-500">Catégories</span>
+            <span className="text-orange-500">{t("all")}</span>
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
-            Catégories
+            {t("all")}
           </h1>
 
           <p className="mt-2 text-sm text-gray-400">
-            Gérez vos catégories et organisez vos produits.
+            {t("description")}
           </p>
         </div>
 
@@ -188,7 +198,7 @@ export default function CategoryTable({ categories }: Props) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-black shadow-lg shadow-orange-500/10 transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={19} />
-          Ajouter une catégorie
+          {t("add")}
         </button>
       </header>
 
@@ -212,7 +222,7 @@ export default function CategoryTable({ categories }: Props) {
           <button
             type="button"
             onClick={() => setError("")}
-            aria-label="Fermer le message d’erreur"
+            aria-label={admin("closeError")}
             className="text-red-400 transition hover:text-white"
           >
             <X size={18} />
@@ -227,7 +237,7 @@ export default function CategoryTable({ categories }: Props) {
         <div className="rounded-2xl border border-white/10 bg-[#141414] p-5 transition hover:border-orange-500/30">
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-400">
-              Nombre de catégories
+              {t("count")}
             </p>
 
             <div className="rounded-xl bg-orange-500/10 p-2.5">
@@ -240,7 +250,7 @@ export default function CategoryTable({ categories }: Props) {
           </p>
 
           <p className="mt-1 text-xs text-gray-500">
-            Catégories enregistrées dans la boutique
+            {t("saved")}
           </p>
         </div>
 
@@ -248,7 +258,7 @@ export default function CategoryTable({ categories }: Props) {
         <div className="rounded-2xl border border-white/10 bg-[#141414] p-5 transition hover:border-green-500/30">
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-400">
-              Catégories actives
+              {t("active")}
             </p>
 
             <div className="rounded-xl bg-green-500/10 p-2.5">
@@ -261,7 +271,7 @@ export default function CategoryTable({ categories }: Props) {
           </p>
 
           <p className="mt-1 text-xs text-gray-500">
-            Catégories actuellement visibles
+            {t("visible")}
           </p>
         </div>
 
@@ -269,7 +279,7 @@ export default function CategoryTable({ categories }: Props) {
         <div className="rounded-2xl border border-white/10 bg-[#141414] p-5 transition hover:border-yellow-500/30">
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-400">
-              Catégories inactives
+              {t("inactive")}
             </p>
 
             <div className="rounded-xl bg-yellow-500/10 p-2.5">
@@ -282,7 +292,7 @@ export default function CategoryTable({ categories }: Props) {
           </p>
 
           <p className="mt-1 text-xs text-gray-500">
-            Catégories actuellement désactivées
+            {t("disabled")}
           </p>
         </div>
 
@@ -295,11 +305,11 @@ export default function CategoryTable({ categories }: Props) {
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 p-5 md:flex-row md:items-center md:p-6">
           <div>
             <h2 className="text-lg font-bold text-white">
-              Toutes les catégories
+              {t("all")}
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              {filteredCategories.length} catégorie(s) trouvée(s)
+              {t("found", { count: filteredCategories.length })}
             </p>
           </div>
 
@@ -308,8 +318,8 @@ export default function CategoryTable({ categories }: Props) {
               type="button"
               onClick={refreshData}
               disabled={isPending || Boolean(processingId)}
-              title="Actualiser les catégories"
-              aria-label="Actualiser les catégories"
+              title={t("refresh")}
+              aria-label={t("refresh")}
               className="rounded-xl border border-white/10 p-3 text-gray-400 transition hover:border-orange-500/40 hover:text-orange-500 disabled:opacity-50"
             >
               <RefreshCw
@@ -319,7 +329,7 @@ export default function CategoryTable({ categories }: Props) {
             </button>
 
             <span className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-gray-400">
-              {safeCategories.length} au total
+              {t("total", { count: safeCategories.length })}
             </span>
           </div>
         </div>
@@ -336,8 +346,8 @@ export default function CategoryTable({ categories }: Props) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher par nom ou identifiant URL…"
-              aria-label="Rechercher une catégorie"
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchPlaceholder")}
               className="w-full bg-transparent text-sm text-white outline-none placeholder:text-gray-600"
             />
 
@@ -345,7 +355,7 @@ export default function CategoryTable({ categories }: Props) {
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                aria-label="Effacer la recherche"
+                aria-label={common("clear")}
                 className="text-gray-500 transition hover:text-orange-500"
               >
                 <X size={17} />
@@ -356,32 +366,32 @@ export default function CategoryTable({ categories }: Props) {
 
         {/* TABLE */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
+          <table className="w-full min-w-[850px] text-start">
 
             <thead className="bg-white/[0.025] text-xs uppercase tracking-wider text-gray-500">
               <tr>
                 <th className="px-6 py-4 font-semibold">
-                  Catégorie
+                  {t("category")}
                 </th>
 
                 <th className="px-6 py-4 font-semibold">
-                  Nom en arabe
+                  {t("nameAr")}
                 </th>
 
                 <th className="px-6 py-4 font-semibold">
-                  Identifiant URL
+                  {t("slug")}
                 </th>
 
                 <th className="px-6 py-4 font-semibold">
-                  Statut
+                  {common("status")}
                 </th>
 
                 <th className="px-6 py-4 font-semibold">
-                  Créée le
+                  {t("createdAt")}
                 </th>
 
-                <th className="px-6 py-4 text-right font-semibold">
-                  Actions
+                <th className="px-6 py-4 text-end font-semibold">
+                  {common("actions")}
                 </th>
               </tr>
             </thead>
@@ -404,7 +414,7 @@ export default function CategoryTable({ categories }: Props) {
                         {category.image_url ? (
                           <Image
                             src={category.image_url}
-                            alt={category.name_fr || "Catégorie"}
+                            alt={locale === "ar" ? category.name_ar || category.name_fr : category.name_fr}
                             width={48}
                             height={48}
                             loading="lazy"
@@ -422,13 +432,13 @@ export default function CategoryTable({ categories }: Props) {
 
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-white">
-                            {category.name_fr || "Catégorie sans nom"}
+                            {(locale === "ar" ? category.name_ar : category.name_fr) || t("unnamed")}
                           </p>
 
                           <p className="mt-1 text-xs text-gray-500">
                             {category.id
                               ? category.id.slice(0, 8)
-                              : "Aucun ID"}
+                              : t("noId")}
                           </p>
                         </div>
 
@@ -455,7 +465,9 @@ export default function CategoryTable({ categories }: Props) {
                         type="button"
                         disabled={Boolean(processingId) || isPending}
                         onClick={() => handleToggle(category)}
-                        aria-label={`Modifier le statut de ${category.name_fr}`}
+                        aria-label={t("editStatus", {
+                          category: locale === "ar" ? category.name_ar || category.name_fr : category.name_fr,
+                        })}
                         className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                           category.is_active
                             ? "bg-green-500/10 text-green-400 hover:bg-green-500/20"
@@ -468,13 +480,13 @@ export default function CategoryTable({ categories }: Props) {
                           <span className="h-1.5 w-1.5 rounded-full bg-current" />
                         )}
 
-                        {category.is_active ? "Active" : "Inactive"}
+                        {category.is_active ? t("activeStatus") : t("inactiveStatus")}
                       </button>
                     </td>
 
                     {/* DATE */}
                     <td className="px-6 py-4 text-xs text-gray-500">
-                      {formatDate(category.created_at)}
+                      {formatDate(category.created_at, locale)}
                     </td>
 
                     {/* ACTIONS */}
@@ -483,8 +495,8 @@ export default function CategoryTable({ categories }: Props) {
 
                         <button
                           type="button"
-                          title="Modifier la catégorie"
-                          aria-label={`Modifier ${category.name_fr}`}
+                          title={t("edit")}
+                          aria-label={`${t("edit")} ${locale === "ar" ? category.name_ar || category.name_fr : category.name_fr}`}
                           disabled={Boolean(processingId) || isPending}
                           onClick={() => openEditForm(category)}
                           className="rounded-lg border border-white/10 p-2.5 text-gray-400 transition hover:border-orange-500/40 hover:bg-orange-500/10 hover:text-orange-500 disabled:opacity-50"
@@ -494,8 +506,8 @@ export default function CategoryTable({ categories }: Props) {
 
                         <button
                           type="button"
-                          title="Supprimer la catégorie"
-                          aria-label={`Supprimer ${category.name_fr}`}
+                          title={t("delete")}
+                          aria-label={`${t("delete")} ${locale === "ar" ? category.name_ar || category.name_fr : category.name_fr}`}
                           disabled={Boolean(processingId) || isPending}
                           onClick={() => handleDelete(category)}
                           className="rounded-lg border border-white/10 p-2.5 text-gray-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
@@ -535,14 +547,14 @@ export default function CategoryTable({ categories }: Props) {
 
             <h3 className="text-lg font-semibold text-white">
               {search
-                ? "Aucune catégorie correspondante"
-                : "Aucune catégorie trouvée"}
+                ? t("matchingEmpty")
+                : t("empty")}
             </h3>
 
             <p className="mt-2 max-w-sm text-sm text-gray-500">
               {search
-                ? "Essayez un autre terme ou effacez votre recherche."
-                : "Votre boutique ne contient pas encore de catégories. Créez-en une pour commencer."}
+                ? t("searchHint")
+                : t("createHint")}
             </p>
 
             {search ? (
@@ -551,7 +563,7 @@ export default function CategoryTable({ categories }: Props) {
                 onClick={() => setSearch("")}
                 className="mt-5 rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-gray-300 transition hover:bg-white/5 hover:text-white"
               >
-                Effacer la recherche
+                {t("clearSearch")}
               </button>
             ) : (
               <button
@@ -560,7 +572,7 @@ export default function CategoryTable({ categories }: Props) {
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-black transition hover:bg-orange-400"
               >
                 <Plus size={18} />
-                Créer la première catégorie
+                {t("createFirst")}
               </button>
             )}
 
@@ -571,11 +583,14 @@ export default function CategoryTable({ categories }: Props) {
         {filteredCategories.length > 0 && (
           <div className="flex flex-col justify-between gap-2 border-t border-white/10 px-6 py-4 text-xs text-gray-500 sm:flex-row sm:items-center">
             <p>
-              Affichage de {filteredCategories.length} sur {safeCategories.length} catégories
+              {t("showing", {
+                shown: filteredCategories.length,
+                total: safeCategories.length,
+              })}
             </p>
 
             <p>
-              Administration ABS SPORT
+              {t("admin")}
             </p>
           </div>
         )}

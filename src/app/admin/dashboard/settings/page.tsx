@@ -15,6 +15,7 @@ import {
 } from "./actions";
 
 import type { SettingsSectionKey } from "@/types/settings";
+import { getTranslations } from "next-intl/server";
 
 interface PageProps {
   searchParams: Promise<{
@@ -34,6 +35,7 @@ const validSections: SettingsSectionKey[] = [
 ];
 
 export default async function SettingsPage({ searchParams }: PageProps) {
+  const t = await getTranslations("admin.settings");
   const params = await searchParams;
 
   const section = validSections.includes(
@@ -82,7 +84,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           role="status"
           className="rounded-xl border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-400"
         >
-          Paramètres enregistrés.
+          {t("saved")}
         </div>
       )}
 
@@ -91,7 +93,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           role="alert"
           className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
         >
-          Vérifiez les informations saisies.
+          {t("validationError")}
         </div>
       )}
 
@@ -100,7 +102,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           role="alert"
           className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
         >
-          Le paiement à la livraison est obligatoire pour ABS SPORT.
+          {t("cashRequired")}
         </div>
       )}
 

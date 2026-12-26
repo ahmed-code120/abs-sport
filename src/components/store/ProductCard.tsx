@@ -3,10 +3,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ShoppingBag } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCart, type CartProduct } from "@/components/store/cart/CartProvider";
 
 export default function ProductCard({ product }: { product: CartProduct }) {
+  const locale = useLocale();
+  const t = useTranslations("store.products");
+  const formattedPrice = Number(product.price).toLocaleString(locale, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
   const { add } = useCart();
+  const productName = locale === "ar" ? product.name_ar || product.name_fr : product.name_fr;
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-orange-200 hover:shadow-lg">
@@ -15,7 +23,7 @@ export default function ProductCard({ product }: { product: CartProduct }) {
           {product.image_url ? (
             <Image
               src={product.image_url}
-              alt={product.name_fr}
+              alt={productName}
               fill
               sizes="(max-width:768px) 50vw,25vw"
               unoptimized
@@ -29,10 +37,10 @@ export default function ProductCard({ product }: { product: CartProduct }) {
         </div>
         <div className="p-3 sm:p-4">
           <h3 className="line-clamp-1 text-sm font-bold sm:text-base">
-            {product.name_fr}
+            {productName}
           </h3>
           <p className="mt-2 text-sm font-black text-orange-700">
-            {Number(product.price).toFixed(3)} TND
+            {formattedPrice} TND
           </p>
         </div>
       </Link>
@@ -43,7 +51,7 @@ export default function ProductCard({ product }: { product: CartProduct }) {
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#101923] py-3 text-[11px] font-bold text-white transition hover:bg-orange-600 disabled:opacity-40 sm:text-xs"
         >
           <ShoppingBag size={15} />
-          Ajouter au panier
+          {t("addToCart")}
         </button>
       </div>
     </article>

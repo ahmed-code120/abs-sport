@@ -8,12 +8,15 @@ import {
 import type {
   InventoryProduct,
 } from "@/types/inventory";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export default function InventoryOverview({
+export default async function InventoryOverview({
   products,
 }: {
   products: InventoryProduct[];
 }) {
+  const t = await getTranslations("admin.inventory");
+  const locale = await getLocale();
   const totalProducts = products.length;
 
   const totalUnits = products.reduce(
@@ -33,28 +36,28 @@ export default function InventoryOverview({
 
   const stats = [
     {
-      title: "Produits au total",
+      title: t("totalProducts"),
       value: totalProducts,
       icon: Package,
       color: "text-blue-400",
       background: "bg-blue-500/10",
     },
     {
-      title: "Unités en stock",
+      title: t("totalUnits"),
       value: totalUnits,
       icon: Boxes,
       color: "text-orange-400",
       background: "bg-orange-500/10",
     },
     {
-      title: "Stock faible",
+      title: t("lowStock"),
       value: lowStock,
       icon: AlertTriangle,
       color: "text-yellow-400",
       background: "bg-yellow-500/10",
     },
     {
-      title: "En rupture de stock",
+      title: t("outOfStock"),
       value: outOfStock,
       icon: XCircle,
       color: "text-red-400",
@@ -83,7 +86,7 @@ export default function InventoryOverview({
             </div>
 
             <p className="mt-5 text-3xl font-bold text-white">
-              {stat.value.toLocaleString()}
+              {stat.value.toLocaleString(locale)}
             </p>
           </div>
         );

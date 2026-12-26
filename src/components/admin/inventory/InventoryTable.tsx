@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 
 import {
@@ -28,6 +29,8 @@ export default function InventoryTable({
 }: {
   products: InventoryProduct[];
 }) {
+  const locale = useLocale();
+  const t = useTranslations("admin.inventory");
   const router = useRouter();
 
   const [search, setSearch] = useState("");
@@ -39,13 +42,13 @@ export default function InventoryTable({
   const [refreshing, setRefreshing] = useState(false);
 
   const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim().toLocaleLowerCase(locale);
 
     return products.filter((product) => {
       const matchesSearch =
         !query ||
-        product.name_fr.toLowerCase().includes(query) ||
-        (product.name_ar ?? "").toLowerCase().includes(query) ||
+        product.name_fr.toLocaleLowerCase(locale).includes(query) ||
+        (product.name_ar ?? "").toLocaleLowerCase(locale).includes(query) ||
         product.sku.toLowerCase().includes(query);
 
       const matchesFilter =
@@ -58,25 +61,25 @@ export default function InventoryTable({
 
       return matchesSearch && matchesFilter;
     });
-  }, [products, search, filter]);
+  }, [products, search, filter, locale]);
 
   function getStockStatus(product: InventoryProduct) {
     if (product.stock === 0) {
       return {
-        label: "Rupture de stock",
+        label: t("outOfStock"),
         className: "bg-red-500/10 text-red-400",
       };
     }
 
     if (product.stock <= product.low_stock_threshold) {
       return {
-        label: "Stock faible",
+        label: t("lowStock"),
         className: "bg-yellow-500/10 text-yellow-400",
       };
     }
 
     return {
-      label: "En stock",
+      label: t("inStock"),
       className: "bg-green-500/10 text-green-400",
     };
   }
@@ -100,15 +103,15 @@ export default function InventoryTable({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 text-xs text-gray-500">
-            ABS SPORT / Gestion
+            {t("breadcrumb")}
           </div>
 
           <h1 className="text-3xl font-bold text-white">
-            Gestion du stock
+            {t("management")}
           </h1>
 
           <p className="mt-2 text-sm text-gray-400">
-            Suivez les niveaux de stock et gérez vos produits.
+            {t("description")}
           </p>
         </div>
 
@@ -122,7 +125,7 @@ export default function InventoryTable({
             size={17}
             className={refreshing ? "animate-spin" : ""}
           />
-          Actualiser le stock
+          {t("refresh")}
         </button>
       </div>
 
@@ -135,7 +138,8 @@ export default function InventoryTable({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher par nom de produit ou référence…"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
             className="w-full bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
           />
 
@@ -143,7 +147,7 @@ export default function InventoryTable({
             <button
               type="button"
               onClick={() => setSearch("")}
-              aria-label="Effacer la recherche"
+              aria-label={t("clearSearch")}
               className="text-gray-500 hover:text-white"
             >
                 <XCircle size={17} />
@@ -159,10 +163,10 @@ export default function InventoryTable({
             onChange={(e) => setFilter(e.target.value as InventoryFilter)}
             className="min-w-0 flex-1 bg-transparent py-3 text-sm text-gray-300 outline-none"
           >
-            <option value="all">Tous les produits</option>
-            <option value="in_stock">En stock</option>
-            <option value="low_stock">Stock faible</option>
-            <option value="out_of_stock">En rupture de stock</option>
+            <option value="all">{t("allProducts")}</option>
+            <option value="in_stock">{t("inStock")}</option>
+            <option value="low_stock">{t("lowStock")}</option>
+            <option value="out_of_stock">{t("outOfStock")}</option>
           </select>
         </div>
 
@@ -174,30 +178,30 @@ export default function InventoryTable({
         <div className="flex items-center justify-between border-b border-white/10 p-5">
           <div>
             <h2 className="font-bold text-white">
-              Produits et stock
+              {t("productsStock")}
             </h2>
 
             <p className="mt-1 text-xs text-gray-500">
-              {filteredProducts.length} produit(s) trouvé(s)
+              {t("found", { count: filteredProducts.length.toLocaleString(locale) })}
             </p>
           </div>
 
           <span className="rounded-lg bg-white/5 px-3 py-2 text-xs text-gray-400">
-            {products.length} au total
+            {t("total", { count: products.length.toLocaleString(locale) })}
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
+          <table className="w-full min-w-[850px] text-start">
 
             <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
               <tr>
-                <th className="px-5 py-4">Produit</th>
-                <th className="px-5 py-4">Référence</th>
-                <th className="px-5 py-4">Stock disponible</th>
-                <th className="px-5 py-4">Seuil d’alerte</th>
-                <th className="px-5 py-4">Statut</th>
-                <th className="px-5 py-4 text-right">Action</th>
+                <th className="px-5 py-4">{t("product")}</th>
+                <th className="px-5 py-4">{t("reference")}</th>
+                <th className="px-5 py-4">{t("available")}</th>
+                <th className="px-5 py-4">{t("alertThreshold")}</th>
+                <th className="px-5 py-4">{t("status")}</th>
+                <th className="px-5 py-4 text-end">{t("action")}</th>
               </tr>
             </thead>
 
@@ -218,7 +222,7 @@ export default function InventoryTable({
                           {product.image_url ? (
                             <Image
                               src={product.image_url}
-                              alt={product.name_fr}
+                              alt={locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
                               width={48}
                               height={48}
                               unoptimized
@@ -231,12 +235,12 @@ export default function InventoryTable({
                           )}
                         </div>
 
-                        <div>
+                        <div className="min-w-0" dir={locale === "ar" ? "rtl" : "ltr"}>
                           <p className="text-sm font-semibold text-white">
-                            {product.name_fr}
+                            {locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
                           </p>
 
-                          <p className="mt-1 text-xs text-gray-500">
+                          <p className="mt-1 text-xs text-gray-500" dir="rtl">
                             {product.name_ar ?? "—"}
                           </p>
                         </div>
@@ -245,7 +249,7 @@ export default function InventoryTable({
                     </td>
 
                     <td className="px-5 py-4">
-                      <code className="rounded-md bg-white/5 px-2 py-1 text-xs text-gray-400">
+                      <code dir="ltr" className="rounded-md bg-white/5 px-2 py-1 text-xs text-gray-400">
                         {product.sku}
                       </code>
                     </td>
@@ -258,16 +262,16 @@ export default function InventoryTable({
                             ? "text-yellow-400"
                             : "text-white"
                       }`}>
-                        {product.stock}
+                        {product.stock.toLocaleString(locale)}
                       </span>
 
-                      <span className="ml-2 text-xs text-gray-500">
-                        unités
+                      <span className="ms-2 text-xs text-gray-500">
+                        {t("units")}
                       </span>
                     </td>
 
                     <td className="px-5 py-4 text-sm text-gray-400">
-                      {product.low_stock_threshold}
+                      {product.low_stock_threshold.toLocaleString(locale)}
                     </td>
 
                     <td className="px-5 py-4">
@@ -292,7 +296,7 @@ export default function InventoryTable({
                           className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-gray-300 transition hover:border-orange-500/50 hover:text-orange-400"
                         >
                           <Pencil size={14} />
-                          Ajuster le stock
+                          {t("adjust")}
                         </button>
                       </div>
                     </td>
@@ -309,11 +313,11 @@ export default function InventoryTable({
             <Package size={35} className="mx-auto text-gray-600" />
 
             <h3 className="mt-4 font-semibold text-white">
-              Aucun produit trouvé
+              {t("empty")}
             </h3>
 
             <p className="mt-2 text-sm text-gray-500">
-              Modifiez votre recherche ou vos filtres.
+              {t("emptyHint")}
             </p>
           </div>
         )}

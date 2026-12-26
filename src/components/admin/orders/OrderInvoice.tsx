@@ -1,24 +1,23 @@
 "use client";
 
 import { Printer } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import type { OrderDetails } from "@/types/orders";
-
-const statusLabels: Record<OrderDetails["status"], string> = {
-  pending: "En attente",
-  confirmed: "Confirmée",
-  processing: "En préparation",
-  shipped: "Expédiée",
-  delivered: "Livrée",
-  cancelled: "Annulée",
-};
+import { getTunisianGovernorateLabel } from "@/lib/tunisian-governorates";
 
 export default function OrderInvoice({
   order,
 }: {
   order: OrderDetails;
 }) {
+  const locale = useLocale();
+  const t = useTranslations("admin.orders");
+  const governorateLabel = getTunisianGovernorateLabel(
+    order.customer_governorate,
+    locale,
+  );
   const currency = (value: number) =>
-    `${Number(value).toFixed(3)} TND`;
+    `${Number(value).toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TND`;
 
   return (
     <section className="rounded-2xl border border-white/10 bg-[#141414] p-5">
@@ -27,8 +26,8 @@ export default function OrderInvoice({
         onClick={() => window.print()}
         className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-gray-300 transition hover:border-orange-500/50 hover:text-orange-400"
       >
-        <Printer size={17} />
-        Imprimer la facture
+        <Printer size={17} aria-hidden="true" />
+        {t("printInvoice")}
       </button>
 
       <div className="hidden print:block" id="abs-invoice">
@@ -39,37 +38,47 @@ export default function OrderInvoice({
                 ABS SPORT
               </h1>
               <p className="mt-1 text-sm">
-                Boutique d’articles de sport
+                {t("sportsStore")}
               </p>
             </div>
 
-            <div className="text-right">
+            <div className="text-end">
               <h2 className="text-xl font-bold">
-                FACTURE
+                {t("invoice")}
               </h2>
               <p className="mt-2 text-sm">
-                #{order.order_number}
+                <span dir="ltr">#{order.order_number}</span>
               </p>
               <p className="text-sm">
-                {new Date(order.created_at).toLocaleDateString("fr-FR")}
+                {new Date(order.created_at).toLocaleDateString(locale)}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 py-8">
             <div>
-              <h3 className="mb-3 font-bold">Client</h3>
+              <h3 className="mb-3 font-bold">{t("customer")}</h3>
               <p>{order.customer_name}</p>
               <p>{order.customer_phone}</p>
-              <p>{order.customer_city}</p>
+              {governorateLabel && (
+                <p>
+                  {t("governorate")}: {governorateLabel}
+                </p>
+              )}
+              {(!governorateLabel ||
+                order.customer_city !== order.customer_governorate) && (
+                <p>
+                  {t("city")}: {order.customer_city}
+                </p>
+              )}
               <p>{order.customer_address}</p>
             </div>
 
             <div>
-              <h3 className="mb-3 font-bold">Paiement</h3>
-              <p>Paiement à la livraison</p>
+              <h3 className="mb-3 font-bold">{t("paymentMethod")}</h3>
+              <p>{t("cash")}</p>
               <p className="mt-2">
-                Statut : {statusLabels[order.status]}
+                {t("status")} : {t(order.status)}
               </p>
             </div>
           </div>
@@ -77,10 +86,10 @@ export default function OrderInvoice({
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-y bg-gray-100">
-                <th className="p-3 text-left">Produit</th>
-                <th className="p-3 text-center">Quantité</th>
-                <th className="p-3 text-right">Prix unitaire</th>
-                <th className="p-3 text-right">Total</th>
+                <th className="p-3 text-start">{t("product")}</th>
+                <th className="p-3 text-center">{t("quantity")}</th>
+                <th className="p-3 text-end">{t("unitPrice")}</th>
+                <th className="p-3 text-end">{t("total")}</th>
               </tr>
             </thead>
 
@@ -93,10 +102,10 @@ export default function OrderInvoice({
                   <td className="p-3 text-center">
                     {item.quantity}
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-end">
                     {currency(item.unit_price)}
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-end">
                     {currency(item.line_total)}
                   </td>
                 </tr>
@@ -104,25 +113,25 @@ export default function OrderInvoice({
             </tbody>
           </table>
 
-          <div className="ml-auto mt-8 max-w-xs space-y-3">
+          <div className="ms-auto mt-8 max-w-xs space-y-3">
             <div className="flex justify-between">
-              <span>Sous-total</span>
+              <span>{t("subtotal")}</span>
               <span>{currency(order.subtotal)}</span>
             </div>
 
             <div className="flex justify-between">
-              <span>Livraison</span>
+              <span>{t("deliveryFee")}</span>
               <span>{currency(order.delivery_fee)}</span>
             </div>
 
             <div className="flex justify-between border-t pt-3 text-lg font-bold">
-              <span>Total</span>
+              <span>{t("total")}</span>
               <span>{currency(order.total)}</span>
             </div>
           </div>
 
           <div className="mt-16 border-t pt-5 text-center text-xs text-gray-500">
-            Merci d’avoir choisi ABS SPORT.
+            {t("thankYou")}
           </div>
         </div>
       </div>

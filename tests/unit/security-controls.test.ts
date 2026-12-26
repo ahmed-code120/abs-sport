@@ -4,6 +4,7 @@ import {
   createRateLimitKey,
   getTrustedClientAddress,
 } from "@/lib/security/rate-limit";
+import { rateLimitedResponse } from "@/lib/security/rate-limit-response";
 import { verifyCheckoutTurnstileToken } from "@/lib/security/turnstile";
 
 afterEach(() => {
@@ -59,6 +60,47 @@ describe("distributed rate-limit helper", () => {
     expect(requestBody[0]).toBe("EVAL");
     expect(requestBody[3]).not.toContain("203.0.113.8");
   });
+
+  it("limits simultaneous requests according to atomic Redis counts", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test-token");
+    vi.stubEnv("RATE_LIMIT_HASH_SECRET", "a".repeat(32));
+
+    let count = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockImplementation(async () => {
+        count += 1;
+        return new Response(
+          JSON.stringify({ result: [count, 60000] }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const results = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        consumeRateLimit(
+          { scope: "checkout", limit: 7, windowSeconds: 60 },
+          new Headers({ "x-real-ip": "203.0.113.9" }),
+        ),
+      ),
+    );
+
+    expect(results.filter((result) => result.allowed)).toHaveLength(7);
+    expect(results.filter((result) => !result.allowed)).toHaveLength(18);
+  });
+
+  it("returns an HTTP 429 with a bounded Retry-After value", async () => {
+    const response = rateLimitedResponse(12.4);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("13");
+    await expect(response.json()).resolves.toEqual({
+      error: "rate_limited",
+      retryAfterSeconds: 13,
+    });
+  });
 });
 
 describe("Turnstile verification", () => {
@@ -104,6 +146,29 @@ describe("Turnstile verification", () => {
     );
 
     await expect(verifyCheckoutTurnstileToken("test-token")).resolves.toBe(false);
+  });
+
+  it("rejects missing and expired/duplicate tokens", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "server-only-test-secret");
+    vi.stubEnv("TURNSTILE_EXPECTED_HOSTNAME", "store.example.test");
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          "error-codes": ["timeout-or-duplicate"],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(verifyCheckoutTurnstileToken("")).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(verifyCheckoutTurnstileToken("expired-token")).resolves.toBe(
+      false,
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("fails closed in production when Turnstile is not configured", async () => {

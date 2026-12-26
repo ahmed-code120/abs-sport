@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import StoreHeader from "@/components/store/StoreHeader";
 import StoreFooter from "@/components/store/StoreFooter";
 import AddToCartButton from "@/components/store/cart/AddToCartButton";
@@ -12,6 +13,8 @@ export default async function ProductDetail({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const locale = await getLocale();
+  const t = await getTranslations("store.products");
   const supabase = await createClient();
   const { data: product } = await supabase
     .from("products")
@@ -21,6 +24,14 @@ export default async function ProductDetail({
     .maybeSingle();
 
   if (!product) notFound();
+  const productName = locale === "ar" ? product.name_ar || product.name_fr : product.name_fr;
+  const productDescription = locale === "ar"
+    ? product.description_ar || product.description_fr
+    : product.description_fr || product.description_ar;
+  const formattedPrice = Number(product.price).toLocaleString(locale, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-zinc-900">
@@ -30,7 +41,7 @@ export default async function ProductDetail({
           {product.image_url ? (
             <Image
               src={product.image_url}
-              alt={product.name_fr}
+              alt={productName}
               fill
               priority
               sizes="(max-width:768px) 100vw,50vw"
@@ -45,25 +56,24 @@ export default async function ProductDetail({
         </div>
         <div className="flex flex-col justify-center">
           <Link href="/products" className="text-sm font-bold text-orange-700">
-            ← Retour à la boutique
+            <span data-directional="true">←</span> {t("back")}
           </Link>
           <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-orange-700 sm:mt-8">
-            ABS SPORT / PRODUIT
+            ABS SPORT / {t("product")}
           </p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">
-            {product.name_fr}
+            {productName}
           </h1>
           <p className="mt-4 text-2xl font-black text-orange-700">
-            {Number(product.price).toFixed(3)} TND
+            {formattedPrice} TND
           </p>
           <p className="mt-5 whitespace-pre-line leading-7 text-zinc-600">
-            {product.description_fr ||
-              "Conçu pour vous accompagner pendant vos entraînements et au quotidien."}
+            {productDescription || t("defaultDescription")}
           </p>
           <p className="mt-5 text-sm font-semibold">
             {product.stock > 0
-              ? `${product.stock} article${product.stock > 1 ? "s" : ""} en stock`
-              : "En rupture de stock"}
+              ? t("inStock", { count: product.stock.toLocaleString(locale) })
+              : t("outOfStock")}
           </p>
           <div className="mt-6 w-full max-w-sm">
             <AddToCartButton
@@ -78,7 +88,7 @@ export default async function ProductDetail({
             />
           </div>
           <p className="mt-5 text-xs text-zinc-400">
-            Référence : {product.sku}
+            {t("reference", { sku: product.sku })}
           </p>
         </div>
       </main>

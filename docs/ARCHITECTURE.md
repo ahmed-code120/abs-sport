@@ -7,12 +7,12 @@ ABS SPORT uses the Next.js 16 App Router with React Server Components by default
 ## Request/data flows
 
 - Public catalog pages create a Supabase server client and read active categories/products.
-- The cart is client-side state persisted in browser storage; submitted product IDs and quantities are revalidated by the database during checkout.
-- `placeOrder` validates the form/cart and calls `create_store_order`. PostgreSQL recalculates prices and delivery, locks product rows, and records the order and stock movements atomically.
-- `trackOrder` calls `track_store_order`, which returns a minimal order summary only after matching the order number and phone.
+- The cart is client-side state persisted in browser storage; submitted product IDs and quantities are revalidated by the server and database during checkout.
+- `POST /api/checkout` validates the request and abuse controls before invoking the governorate-aware checkout RPC. PostgreSQL recalculates prices and delivery, locks product rows, and records the order, line items, and stock movements atomically.
+- `POST /api/track` calls `track_store_order`, which returns a minimal order summary only after matching the order number and phone.
 - Admin routes verify the Supabase user and `profiles.role` in the protected layout. Sensitive server actions repeat the role check; RLS remains the database enforcement layer.
 - Admin status changes call `admin_change_order_status`; cancellation and inventory restoration occur in the same database transaction.
-- Admin product images use the `product-images` bucket. Category images use `categories`; the latter bucket must be added to the reproducible local migration chain.
+- Admin product images use the `product-images` bucket. Category images use the `categories` bucket; bucket configuration and admin-only write policies are included in the readiness migration.
 
 ## Route inventory
 
@@ -45,11 +45,9 @@ ABS SPORT uses the Next.js 16 App Router with React Server Components by default
 
 The application depends on database constraints/RLS plus RPCs for sensitive multi-row operations. See [DATABASE.md](./DATABASE.md) for the verified schema and migration notes. Do not make production schema changes from a developer workspace; review and apply migrations through staging and the approved deployment process.
 
-## Worktree changes and remaining gaps
+## Operational boundaries
 
-- The orders route now validates query filters, applies status/search/date filters in PostgreSQL, and provides URL-based pagination. The route uses 20 records per page.
-- `get_admin_dashboard_statistics()` is used by the dashboard code and defined in `202612260005_readiness_hardening.sql`; because that migration is not applied, deploy this application change only after staging migration verification.
-- The new migration also adds the missing reproducible `categories` bucket setup and narrows anonymous table/function grants. It is prepared only and has not been applied.
-- `next-intl` is installed but not configured; UI locale is currently French-only.
-- Category uploads still need server-side file signature validation and safe old-image cleanup.
-- There is no repository test runner/configuration or error-monitoring integration.
+- The readiness migration and two database bug-fix follow-ups have been verified on isolated staging only. Production migration history must be reconciled before any production rollout.
+- French and Arabic catalogs are wired through `next-intl`, with locale persistence and RTL document direction. Full authenticated-admin and accessibility verification remains outstanding.
+- Category uploads use server-side signature/size checks and managed-image cleanup in source; deployed Storage upload workflows still need E2E verification.
+- Rate limiting and Turnstile are implemented in source. Live Redis/Turnstile behavior, trusted edge headers, monitoring, and staging browser workflows remain deployment gates.

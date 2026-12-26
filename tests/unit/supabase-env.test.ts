@@ -37,4 +37,14 @@ describe("Supabase public environment configuration", () => {
       "Supabase public environment variables are invalid.",
     );
   });
+
+  it("requires HTTPS for production Supabase URLs", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-test-key");
+
+    expect(() => getSupabasePublicConfig()).toThrow(
+      "Supabase public environment variables are invalid.",
+    );
+  });
 });

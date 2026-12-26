@@ -1,74 +1,85 @@
-# ABS SPORT — Storefront & Admin
+# ABS SPORT
 
-Next.js 16 App Router + TypeScript + Tailwind CSS v4 + Supabase.
+ABS SPORT is a French- and Arabic-localized commerce application built with the Next.js App Router and Supabase. It combines a public sports storefront with role-restricted administration for catalog, inventory, order, and store operations. Order creation and lifecycle changes are delegated to PostgreSQL routines so pricing, stock, and audit records share database transaction boundaries.
 
-## Requirements
+The repository is positioned as an operational commerce system, not a static catalog: privileged operations remain server-side, customer-facing reads are separated from administrative access, and database migrations and automated checks are maintained alongside the application.
+
+## Engineering overview
+
+The storefront supports product discovery, a persistent client-side cart, checkout, and order tracking. The administrative application manages products, categories, stock movements, orders, and store settings. PostgreSQL remains authoritative for prices, inventory availability, order totals, and status transitions; the browser supplies intent and presentation state, not trusted business values.
+
+## System architecture
+
+- **Application:** Next.js 16 App Router with React Server Components for server-rendered routes and Client Components for interactive forms, cart state, dialogs, and tables.
+- **Backend:** Next.js route handlers and server actions validate requests and enforce access boundaries. Checkout, tracking, and login protections are implemented in route handlers.
+- **Persistence:** Supabase PostgreSQL stores catalog, customer orders, inventory movements, status history, profiles, and store settings. RPCs own transactional operations such as checkout, cancellation, and stock adjustment.
+- **Authentication and authorization:** Supabase SSR sessions use request cookies. Admin routes and sensitive actions verify the user and admin profile; PostgreSQL RLS and function grants provide the data boundary.
+- **Storage:** Product and category images use Supabase Storage buckets with image restrictions and administrator-only write policies.
+- **API boundaries:** Browser clients use only the public Supabase URL and publishable key. Checkout and tracking call restricted RPCs through a `server-only` service client; its credential is never exposed to client bundles.
+- **Localization:** `next-intl` supplies French and Arabic messages, persisted locale selection, document `lang`/`dir`, and RTL-aware presentation.
+
+## Core capabilities
+
+- Storefront catalog, product details, cart, delivery summary, and order tracking.
+- Required Tunisian governorate selection using stable canonical identifiers with localized French and Arabic labels.
+- Admin workflows for product/category management, inventory adjustments and movement history, order status changes, and store settings.
+- Database-owned checkout pricing and stock deduction, plus transactional cancellation and stock restoration.
+- Distributed rate limiting for checkout, tracking, and admin login; server-side Turnstile verification for checkout.
+- Dashboard aggregate statistics with a bounded read-only fallback for deployments where the aggregate RPC is missing.
+
+These are implemented application paths. The current test evidence does not establish that every administrative workflow has been exercised end to end against a deployed staging application.
+
+## Security and data integrity
+
+- Admin authorization is checked in application routes/actions and reinforced by PostgreSQL RLS and restricted RPC grants.
+- Checkout validates request shape and governorate IDs on the server. PostgreSQL recalculates prices and totals, locks inventory rows, and records the order and stock movements atomically.
+- Rate-limit keys are HMAC-derived; client addresses are accepted only from configured edge headers. Production fails closed when abuse-protection configuration is unavailable.
+- Service-role access is server-only. Configure `.env.local` or deployment secrets privately; never use `NEXT_PUBLIC_` for privileged credentials. `.env.example` contains placeholders.
+- Baseline security headers are configured. CSP remains Report-Only pending complete preview validation; enforcement is not claimed.
+
+See [Security](./docs/SECURITY.md), [Abuse protection](./docs/ABUSE_PROTECTION.md), and [Database](./docs/DATABASE.md) for implementation boundaries and operational requirements.
+
+## Technology stack
+
+- Next.js `^16.1.4`, React `^19.2.3`, and TypeScript `^5.9.3`
+- Tailwind CSS `^4.3.5`
+- Supabase SSR `^0.12.7` and Supabase JS `^2.121.0`
+- `next-intl` `^4.17.5` and Zod `^4.6.7`
+- Vitest `^4.1.12`, Playwright `^1.66.1`, and ESLint `^9.39.5`
 - Node.js `^20.19.0`, `^22.12.0`, or `>=24.0.0`
-- Supabase project
-- Public Supabase URL and publishable/anon key
 
-## Environment
-Create `.env.local` from `.env.example` and fill in your own values:
+## Quality engineering
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+Vitest covers checkout calculations, order filters, dashboard statistics, localization catalogs, governorate validation, Supabase configuration, image validation, and security controls. At the current checkpoint, `npm test` passes 41 tests across 10 files. The local Playwright suite passes 7 tests covering storefront responsiveness/locales, mobile navigation, login responsiveness, governorate options, and mocked checkout responses.
+
+The browser checkout tests intercept the API; they do not create a customer order. A separate rollback-clean staging SQL transaction exercised order creation, stock deduction, tracking, cancellation, and one-time stock restoration. That database check is not a substitute for staging browser E2E.
+
+Available quality commands are `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`, and `npm audit`.
+
+## Engineering decisions
+
+- **Keep transactional invariants in PostgreSQL.** Stock locks, server-side price calculation, order writes, inventory movements, and cancellation restoration must succeed or roll back together.
+- **Separate public and privileged clients.** The browser uses a publishable key; sensitive RPCs require a server-only service credential and narrowly scoped database grants.
+- **Use canonical values at persistence boundaries.** Governorates are stored as stable IDs; translated labels remain a presentation concern. Existing orders retain nullable legacy values.
+- **Treat browser state as untrusted.** Cart product IDs and quantities are revalidated against current database records and inventory.
+- **Fail closed in production.** Missing distributed rate-limit, Turnstile, or server configuration must not silently disable the corresponding production control.
+
+## Current project status
+
+This repository is a release candidate, not a production-readiness declaration. The readiness migrations and their follow-up fixes were verified on an owner-confirmed isolated staging project; production migration history has not been reconciled and production has not been changed. Full authenticated-admin, storage, concurrency, accessibility, deployed CSP, Vercel configuration, and live abuse-protection validation remain outstanding. Client-approved legal, delivery, returns, and support information must also be supplied before launch.
+
+No deployment URL or license is asserted in this repository. A license must be selected by the owner before third-party reuse terms are implied.
+
+## Repository structure
+
+```text
+messages/                 French and Arabic catalogs
+src/app/                  Storefront, admin routes, and API handlers
+src/components/           Storefront and admin UI
+src/lib/                  Supabase clients, validation, security, and domain helpers
+src/types/                Shared application types
+supabase/migrations/      Database schema, RPC, policy, and storage migrations
+tests/unit/               Domain and security unit tests
+tests/e2e/                Local Playwright browser checks
+docs/                     Architecture, database, security, deployment, and testing notes
 ```
-
-Never put a service-role key in a `NEXT_PUBLIC_` variable or commit secrets.
-
-## Setup
-```bash
-npm install
-npm run dev
-```
-
-## Supabase database
-The app uses the Supabase URL and publishable key in `.env.local`. Keep that file private and never put a service-role key in a `NEXT_PUBLIC_` variable.
-
-The connected project already has its core tables. The current schema-alignment migrations are:
-
-- `supabase/migrations/202612260002_live_schema_alignment.sql` — order, stock, storefront settings, and safe product-history references.
-- `supabase/migrations/202612260003_stock_movement_types.sql` — aligns stock movement values with the database constraint.
-- `supabase/migrations/202612260004_product_image_storage.sql` — creates the public product image bucket with admin-only write access.
-- `supabase/migrations/202612260005_readiness_hardening.sql` — prepared locally; adds admin-only aggregate statistics, least-privilege grants, and reproducible category image storage. **Not applied to any database.** Review and test on staging first.
-
-The connected project records the three alignment migrations (`202612260002` through `202612260004`) as applied. The legacy foundation migration (`202612260001_abs_sport_store.sql`) assumes core tables already exist and is not recorded as applied there. For a separate project, back up the database, inspect the base schema, and test the required migrations against staging before any production change. Do not apply `202612260005` to production without explicit review and approval.
-
-Create an admin user in Supabase Auth, then create/update the matching `profiles` row with `role = 'admin'`.
-
-## Main routes
-- `/` storefront home
-- `/products` catalogue
-- `/products/[id]` product details
-- `/cart` cart
-- `/checkout` customer checkout
-- `/track` order tracking
-- `/admin/login` administrator sign-in
-- `/admin/dashboard` admin overview
-
-## Checks
-```bash
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm audit
-```
-
-## Engineering documentation
-
-- [Production readiness audit](./docs/PRODUCTION_READINESS_AUDIT.md)
-- [Architecture](./docs/ARCHITECTURE.md)
-- [Database and Supabase](./docs/DATABASE.md)
-- [Security](./docs/SECURITY.md)
-- [Testing strategy](./docs/TESTING.md)
-- [Deployment handoff](./docs/DEPLOYMENT.md)
-
-## Important production checklist
-- Apply and test the migration in a staging Supabase project first.
-- Confirm RLS policies on all existing tables, especially `orders` and `order_items`.
-- Configure the `product-images` public Storage bucket via the migration.
-- Add a real privacy policy, terms, delivery/returns policy and customer-support contact before launch.
-- Configure a custom domain and production environment variables in Vercel.
-- Arabic localization/RTL, staging workflow tests, abuse protection, CSP preview validation, client-approved legal/support information, and approval/testing of migration 005 remain production gates. See the audit for evidence and verification steps.

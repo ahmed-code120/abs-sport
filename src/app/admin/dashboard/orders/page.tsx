@@ -7,6 +7,7 @@ import OrdersOverview from "@/components/admin/orders/OrdersOverview";
 import OrdersTable from "@/components/admin/orders/OrdersTable";
 import type { OrderFilters } from "@/types/orders";
 import { orderPageQuerySchema } from "@/lib/order-filters";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = await getTranslations("admin.orders");
   const rawParams = await searchParams;
   const rawQuery = {
     page: firstParam(rawParams.page) ?? "1",
@@ -57,16 +59,15 @@ export default async function OrdersPage({
     <div className="mx-auto w-full max-w-[1800px] space-y-8">
       <header>
         <p className="text-xs font-medium text-gray-500">
-          ABS SPORT / Gestion
+          {t("breadcrumb")}
         </p>
 
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
-          Gestion des commandes
+          {t("management")}
         </h1>
 
         <p className="mt-2 text-sm text-gray-400">
-          Gérez les commandes clients, les livraisons et les ventes. Les filtres
-          et la pagination s’appliquent à l’ensemble de l’historique.
+          {t("managementDescription")}
         </p>
       </header>
 
@@ -77,7 +78,7 @@ export default async function OrdersPage({
           role="alert"
           className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300"
         >
-          Les filtres reçus sont invalides. Vérifiez la période et réessayez.
+          {t("invalidQuery")}
         </p>
       )}
 

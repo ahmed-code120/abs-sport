@@ -16,7 +16,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    throw new Error("You must be authenticated.");
+    throw new Error("unauthenticated");
   }
 
   if (
@@ -27,7 +27,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
     input.quantity > 1000000 ||
     (input.mode !== "set" && input.quantity === 0)
   ) {
-    throw new Error("Invalid stock adjustment data.");
+    throw new Error("invalid_adjustment");
   }
 
   const { data, error } = await supabase.rpc(
@@ -41,7 +41,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
 
   if (error) {
     console.error("Stock adjustment failed:", error.code);
-    throw new Error("Impossible de mettre à jour le stock.");
+    throw new Error("stock_update_failed");
   }
 
   return data;
@@ -58,7 +58,7 @@ export async function getStockMovements(
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    throw new Error("You must be authenticated.");
+    throw new Error("unauthenticated");
   }
 
   let query = supabase
@@ -83,7 +83,7 @@ export async function getStockMovements(
 
   if (error) {
     console.error("Stock history query failed:", error.code);
-    throw new Error("Impossible de charger l’historique du stock.");
+    throw new Error("history_load_failed");
   }
 
   return (data ?? []) as StockMovement[];

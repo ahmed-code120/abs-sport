@@ -2,8 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 
 import CategoryTable from "@/components/admin/categories/CategoryTable";
 import type { Category } from "@/components/admin/categories/CategoryForm";
+import { getTranslations } from "next-intl/server";
 
 export default async function CategoriesPage() {
+  const t = await getTranslations("admin.categories");
   const supabase = await createClient();
 
   const {
@@ -15,16 +17,13 @@ export default async function CategoriesPage() {
     .order("created_at", { ascending: false });
 
   if (error) {
+    console.error("Categories query failed:", error.code);
     return (
       <div className="mx-auto max-w-7xl p-6 md:p-8">
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-5">
           <h2 className="font-bold text-red-400">
-            Failed to load categories
+            {t("loadError")}
           </h2>
-
-          <p className="mt-2 text-sm text-gray-400">
-            {error.message}
-          </p>
         </div>
       </div>
     );

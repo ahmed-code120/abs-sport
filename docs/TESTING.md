@@ -1,41 +1,32 @@
 # Testing
 
-## Current state
+## Test layers
 
-The project has unit-test and Playwright smoke-test scripts. Unit tests cover checkout preview math, order-filter parsing, aggregate-response validation, and image-signature/size checks. The configured unit suite currently passes 11 tests. Playwright requires an isolated staging deployment or explicitly supplied staging Supabase settings; E2E tests have not been run here. A prior 390px browser check covered French home/catalog/cart and the public mobile menu. These checks do not prove the database quality gates below.
+- **Vitest unit tests** cover checkout preview calculations, order-filter parsing, dashboard aggregate validation/fallback behavior, image signatures and limits, Supabase environment validation, locale catalogs, Tunisian governorates, request validation, rate limiting, and HTTP error behavior.
+- **Playwright browser tests** cover storefront rendering and overflow across French/Arabic locales and target widths, mobile navigation, anonymous admin redirects, login responsiveness, all governorate options, and checkout form behavior.
+- **Staging database checks** have used rollback-clean SQL transactions for order creation, canonical governorate persistence, inventory deduction, tracking, cancellation, exactly-once restoration, and fixture cleanup.
 
-## Required static checks
+At this repository checkpoint, `npm test` passes 41 tests across 10 files and the local Playwright suite passes 7 tests. Checkout browser tests mock the API; they do not create an order. The staging SQL transaction is separate from the automated browser suite.
+
+## Quality commands
 
 ```sh
-npm test
 npm run typecheck
 npm run lint
+npm test
 npm run build
+npm run test:e2e
 npm audit
 ```
 
-Run all five on the final candidate and record the actual output. Do not treat a successful compile as an E2E or database test.
+Run Playwright only against a local app or a verified isolated staging deployment. Mutation tests must use dedicated fixtures and must never target production.
 
-## Safe test layers to add
+## Remaining coverage
 
-- **Unit:** currency/price/delivery calculation, threshold/minimum rules, status transitions, input schemas, image signatures, locale/RTL helpers.
-- **Integration (staging only):** Supabase server client, admin authorization, product/category CRUD, inventory movements, checkout, order history, cancellation, Storage.
-- **E2E (isolated test account/data):** catalog/cart/checkout/tracking and the admin order/product/category/inventory workflows. Never point destructive tests at production.
+- Authenticated staging workflows for admin CRUD, category/product image uploads, settings, and pagination.
+- Real distributed Redis concurrency/outage behavior and deployed Turnstile verification.
+- Concurrent checkout against limited inventory and post-cancellation integrity in a repeatable automated test.
+- Full accessibility testing for keyboard focus, dialogs, labels/error announcements, contrast, and screen-reader behavior.
+- Preview CSP validation across Supabase Auth/Storage, Turnstile, product images, and all application routes.
 
-## Critical workflow
-
-On staging, create a product with stock; confirm it appears in the storefront; add it to cart; verify checkout uses database price and server-calculated delivery; assert one order, line item, stock deduction, and stock movement; update status and inspect history; cancel once and assert exact stock restoration; attempt a second cancellation and assert no additional movement; confirm tracking returns the current status for the matching phone only.
-
-## Responsive/accessibility matrix
-
-Check 320, 360, 375, 390, 430, 768, 1024, 1280, and 1440 CSS pixels in French LTR and Arabic RTL. Cover storefront and admin navigation, lists/tables, forms, dialogs, touch targets, focus indication, labels, keyboard navigation, and horizontal overflow. Test screen-reader dialog naming/focus return and reduced-motion behavior.
-
-## Currently unverified
-
-- Playwright E2E against an isolated staging deployment.
-- Aggregate RPC and order pagination with more than 100 staging orders.
-- Real product/order mutation and storage operations in staging.
-- Concurrent checkout/oversell resistance and cancellation idempotency.
-- Arabic language/RTL (not implemented).
-- Admin route mobile/accessibility matrix.
-- Vercel preview/deployment and production headers.
+Local compilation and mocked E2E do not establish production or full staging readiness.

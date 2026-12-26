@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
 import {
   ArrowDownCircle,
@@ -25,6 +26,8 @@ export default function StockMovementHistory({
   products,
   refreshKey,
 }: Props) {
+  const locale = useLocale();
+  const t = useTranslations("admin.inventory");
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -47,11 +50,12 @@ export default function StockMovementHistory({
         }
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Impossible de charger l’historique du stock."
-          );
+          const code = err instanceof Error ? err.message : "";
+          const errorKeys: Record<string, string> = {
+            unauthenticated: "authenticated",
+            history_load_failed: "historyLoadFailed",
+          };
+          setError(t(errorKeys[code] ?? "historyLoadFailed"));
         }
       } finally {
         if (active) {
@@ -65,27 +69,26 @@ export default function StockMovementHistory({
     return () => {
       active = false;
     };
-  }, [filter, refreshKey]);
+  }, [filter, refreshKey, t]);
 
   function getProductName(productId: string | null) {
-    return (
-      products.find((product) => product.id === productId)?.name_fr ??
-      "Produit supprimé ou indisponible"
-    );
+    const product = products.find((item) => item.id === productId);
+    if (!product) return t("deletedProduct");
+    return locale === "ar" ? product.name_ar || product.name_fr : product.name_fr;
   }
 
   function getMovementLabel(type: StockMovement["movement_type"]) {
     switch (type) {
       case "initial_stock":
-        return "Stock initial";
+        return t("initial");
       case "purchase":
-        return "Entrée de stock";
+        return t("inbound");
       case "sale":
-        return "Sortie de stock";
+        return t("outbound");
       case "order_cancelled":
-        return "Commande annulée";
+        return t("orderCancelled");
       case "adjustment":
-        return "Ajustement du stock";
+        return t("adjustment");
     }
   }
 
@@ -100,11 +103,11 @@ export default function StockMovementHistory({
 
           <div>
             <h2 className="font-bold text-white">
-              Historique du stock
+              {t("history")}
             </h2>
 
             <p className="mt-1 text-xs text-gray-500">
-              Derniers mouvements de stock
+              {t("recent")}
             </p>
           </div>
         </div>
@@ -114,11 +117,11 @@ export default function StockMovementHistory({
           onChange={(e) => setFilter(e.target.value)}
           className="rounded-lg border border-white/10 bg-[#0b0b0b] px-3 py-2 text-sm text-gray-300 outline-none focus:border-orange-500"
         >
-          <option value="all">Tous les produits</option>
+          <option value="all">{t("movementAll")}</option>
 
           {products.map((product) => (
             <option key={product.id} value={product.id}>
-              {product.name_fr}
+              {locale === "ar" ? product.name_ar || product.name_fr : product.name_fr}
             </option>
           ))}
         </select>
@@ -137,23 +140,23 @@ export default function StockMovementHistory({
           <History size={30} className="text-gray-600" />
 
           <p className="mt-3 font-semibold text-white">
-            Aucun mouvement de stock
+            {t("noMovements")}
           </p>
 
           <p className="mt-1 text-sm text-gray-500">
-            Les mouvements de stock apparaîtront ici.
+            {t("movementHint")}
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left">
+          <table className="w-full min-w-[650px] text-start">
 
             <thead className="bg-white/[0.03] text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-5 py-4">Produit</th>
-                <th className="px-5 py-4">Mouvement</th>
-                <th className="px-5 py-4">Quantité</th>
-                <th className="px-5 py-4">Date</th>
+                <th className="px-5 py-4">{t("product")}</th>
+                <th className="px-5 py-4">{t("movement")}</th>
+                <th className="px-5 py-4">{t("quantity")}</th>
+                <th className="px-5 py-4">{t("date")}</th>
               </tr>
             </thead>
 
@@ -169,7 +172,7 @@ export default function StockMovementHistory({
                       </p>
 
                       <p className="mt-1 text-xs text-gray-500">
-                        {movement.product_id?.slice(0, 8) ?? "—"}
+                        <span dir="ltr">{movement.product_id?.slice(0, 8) ?? "—"}</span>
                       </p>
                     </td>
 
@@ -192,12 +195,12 @@ export default function StockMovementHistory({
                         incoming ? "text-green-400" : "text-red-400"
                       }`}>
                         {incoming ? "+" : ""}
-                        {movement.quantity_change}
+                        {movement.quantity_change.toLocaleString(locale)}
                       </span>
                     </td>
 
                     <td className="px-5 py-4 text-xs text-gray-400">
-                      {new Date(movement.created_at).toLocaleString("fr-FR")}
+                      {new Date(movement.created_at).toLocaleString(locale)}
                     </td>
                   </tr>
                 );
