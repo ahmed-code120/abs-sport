@@ -1,0 +1,276 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Search,
+  ShoppingCart,
+  Eye,
+  CalendarDays,
+  Filter,
+} from "lucide-react";
+
+import type { Order, OrderStatus } from "@/types/orders";
+
+const statusStyles: Record<OrderStatus, string> = {
+  pending: "bg-yellow-500/10 text-yellow-400",
+  confirmed: "bg-blue-500/10 text-blue-400",
+  processing: "bg-indigo-500/10 text-indigo-400",
+  shipped: "bg-purple-500/10 text-purple-400",
+  delivered: "bg-green-500/10 text-green-400",
+  cancelled: "bg-red-500/10 text-red-400",
+};
+
+const statusLabels: Record<OrderStatus, string> = {
+  pending: "En attente",
+  confirmed: "Confirmée",
+  processing: "En préparation",
+  shipped: "Expédiée",
+  delivered: "Livrée",
+  cancelled: "Annulée",
+};
+
+const currency = (value: number) =>
+  `${Number(value).toFixed(3)} TND`;
+
+export default function OrdersTable({
+  orders,
+  total,
+  page,
+  totalPages,
+  filters,
+}: {
+  orders: Order[];
+  total: number;
+  page: number;
+  totalPages: number;
+  filters: {
+    search: string;
+    status: OrderStatus | "all";
+    date_from: string;
+    date_to: string;
+  };
+}) {
+  function pageHref(targetPage: number) {
+    const params = new URLSearchParams();
+    if (filters.search) params.set("q", filters.search);
+    if (filters.status !== "all") params.set("status", filters.status);
+    if (filters.date_from) params.set("date_from", filters.date_from);
+    if (filters.date_to) params.set("date_to", filters.date_to);
+    params.set("page", String(targetPage));
+    return `/admin/dashboard/orders?${params.toString()}`;
+  }
+
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white">
+            Toutes les commandes
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            {total} commande(s) trouvée(s)
+          </p>
+        </div>
+
+        <span className="rounded-lg bg-white/5 px-3 py-2 text-xs text-gray-400">
+          Page {page} sur {Math.max(totalPages, 1)}
+        </span>
+      </div>
+
+      <form
+        method="get"
+        action="/admin/dashboard/orders"
+        className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_190px_180px_180px_auto_auto]"
+      >
+        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#141414] px-4 py-3 focus-within:border-orange-500/50">
+          <Search size={18} className="text-gray-500" />
+          <input
+            name="q"
+            defaultValue={filters.search}
+            placeholder="Rechercher une commande, un client ou un téléphone…"
+            className="w-full bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#141414] px-3">
+          <Filter size={16} className="text-gray-500" />
+          <select
+            name="status"
+            defaultValue={filters.status}
+            className="w-full bg-transparent py-3 text-sm text-gray-300 outline-none"
+          >
+            <option value="all">Tous les statuts</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#141414] px-3">
+          <CalendarDays size={16} className="text-gray-500" />
+          <input
+            type="date"
+            name="date_from"
+            aria-label="Date de début"
+            defaultValue={filters.date_from}
+            className="w-full bg-transparent py-3 text-sm text-gray-300 outline-none"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#141414] px-3">
+          <CalendarDays size={16} className="text-gray-500" />
+          <input
+            type="date"
+            name="date_to"
+            aria-label="Date de fin"
+            defaultValue={filters.date_to}
+            className="w-full bg-transparent py-3 text-sm text-gray-300 outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+        >
+          Filtrer
+        </button>
+        <Link
+          href="/admin/dashboard/orders"
+          className="flex items-center justify-center rounded-xl border border-white/10 px-4 py-3 text-sm text-gray-400 transition hover:bg-white/5 hover:text-white"
+        >
+          Effacer
+        </Link>
+      </form>
+
+      {/* TABLE */}
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#141414]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[950px] text-left">
+            <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-500">
+              <tr>
+                <th className="px-5 py-4">Commande</th>
+                <th className="px-5 py-4">Client</th>
+                <th className="px-5 py-4">Date</th>
+                <th className="px-5 py-4">Paiement</th>
+                <th className="px-5 py-4">Total</th>
+                <th className="px-5 py-4">Statut</th>
+                <th className="px-5 py-4 text-right">Détails</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-white/5">
+              {orders.map((order) => (
+                <tr
+                  key={order.id}
+                  className="transition hover:bg-white/[0.025]"
+                >
+                  <td className="px-5 py-4">
+                    <p className="text-sm font-bold text-white">
+                      #{order.order_number}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {order.id.slice(0, 8)}
+                    </p>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <p className="text-sm font-medium text-white">
+                      {order.customer_name}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {order.customer_phone}
+                    </p>
+                  </td>
+
+                  <td className="px-5 py-4 text-sm text-gray-400">
+                    {new Date(order.created_at).toLocaleDateString("fr-FR")}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-gray-300">
+                      Paiement à la livraison
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4 text-sm font-bold text-white">
+                    {currency(order.total)}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[order.status]}`}>
+                      {statusLabels[order.status]}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <div className="flex justify-end">
+                      <Link
+                        href={`/admin/dashboard/orders/${order.id}`}
+                        title="Voir le détail de la commande"
+                        className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-gray-300 transition hover:border-orange-500/50 hover:text-orange-400"
+                      >
+                        <Eye size={15} />
+                        Voir
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {orders.length === 0 && (
+          <div className="flex flex-col items-center py-16 text-center">
+            <ShoppingCart size={34} className="text-gray-600" />
+            <h3 className="mt-4 font-semibold text-white">
+              Aucune commande trouvée
+            </h3>
+            <p className="mt-2 text-sm text-gray-500">
+              Modifiez votre recherche ou vos filtres.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <nav
+        aria-label="Pagination des commandes"
+        className="flex flex-col items-center justify-between gap-3 text-sm sm:flex-row"
+      >
+        <p className="text-gray-400">
+          {total === 0
+            ? "Aucune commande"
+            : `Affichage de ${(page - 1) * 20 + 1} à ${Math.min(page * 20, total)} sur ${total}`}
+        </p>
+        <div className="flex items-center gap-2">
+          {page > 1 ? (
+            <Link
+              href={pageHref(page - 1)}
+              className="rounded-lg border border-white/10 px-4 py-2 text-gray-300 hover:bg-white/5"
+            >
+              Précédent
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-white/5 px-4 py-2 text-gray-600">
+              Précédent
+            </span>
+          )}
+          {page < totalPages ? (
+            <Link
+              href={pageHref(page + 1)}
+              className="rounded-lg border border-white/10 px-4 py-2 text-gray-300 hover:bg-white/5"
+            >
+              Suivant
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-white/5 px-4 py-2 text-gray-600">
+              Suivant
+            </span>
+          )}
+        </div>
+      </nav>
+    </section>
+  );
+}

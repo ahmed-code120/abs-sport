@@ -1,0 +1,1 @@
+"use client";import {useEffect,useRef} from "react";import {useCart} from "@/components/store/cart/CartProvider";export default function OrderSuccessCleanup(){const {clear}=useCart();const done=useRef(false);useEffect(()=>{if(!done.current){done.current=true;clear()}},[clear]);return null}
