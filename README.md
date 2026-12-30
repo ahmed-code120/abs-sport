@@ -83,3 +83,31 @@ tests/unit/               Domain and security unit tests
 tests/e2e/                Local Playwright browser checks
 docs/                     Architecture, database, security, deployment, and testing notes
 ```
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/ksar-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/ksar-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ksar-dark.svg">
+  <img src="assets/ksar-light.svg" width="100%" alt="Ahmed, spelled by the lit doors of a ksar, the old storehouses of Tataouine">
+</picture>
+
+# Orders that add up
+
+I'm Ahmed, a backend-focused full-stack developer and IT student at ISET Tataouine, Tunisia. I build web apps for clients, and I'm open to freelance work.
+
+<a href="mailto:ltaiefa012@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/email-dark.svg"><img src="assets/email-light.svg" height="36" alt="Email me at ltaiefa012@gmail.com"></picture></a>
+<a href="https://github.com/ahmed-code120/abs-sport"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/code-dark.svg"><img src="assets/code-light.svg" height="36" alt="ABS SPORT code"></picture></a>
+
+<br>
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/checkout-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/checkout-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/checkout-dark.svg">
+  <img src="assets/checkout-light.svg" width="100%" alt="ABS SPORT checkout: lock, check, order, stock and history. One transaction, saved together or not at all">
+</picture>
+
+**ABS SPORT** is an online store in French and Arabic for a sports shop, with checkout, order tracking and an admin area for products, stock and orders. Client work that I built alone.
+
+Checkout runs as one PostgreSQL function. It locks the product rows, checks the stock, works out the total on the server, then saves the order, its items, the stock movements and the status history together. If any step fails, nothing is saved.
+
+**Tools:** Next.js, React, TypeScript, PostgreSQL, Docker, React Native, AI API integration
